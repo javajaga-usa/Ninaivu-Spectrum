@@ -1821,6 +1821,10 @@ def _base_app(services: Services, face: str, template: str) -> Flask:
                 or path == "/api/admin/intents/backup"
                 or path == "/api/admin/intents/day"
                 or path == "/api/admin/intents/ask"
+                # The Shortcuts the console just made, opened on the phone by
+                # their QR code: a 15-minute random name, home network only.
+                # See shortcuts_api.
+                or path.startswith("/api/shortcuts/")
             )
             if not g.user.is_admin and not open_paths:
                 return jsonify({

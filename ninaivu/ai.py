@@ -850,7 +850,8 @@ class AppleSearchEngine(Engine):
                             "caption": ", ".join(tags[:3]) if tags else None,
                             "nsfw_score": None,
                             "embedding": (vector.astype(np.float32).tobytes()
-                                          if vector is not None else None)})
+                                          if vector is not None else None),
+                            "print": picture_print(self._apple, path)})
         return results
 
     # -- the question's vector --------------------------------------------
@@ -894,6 +895,22 @@ class AppleSearchEngine(Engine):
             if vector is not None:
                 rows[index] = vector
         return rows
+
+
+def picture_print(apple: Any, path: Any) -> bytes | None:
+    """Vision's fingerprint of the photograph at *path*, of unit length, as
+    float32 bytes; None when Vision gave none. Two shots of the same moment
+    sit close together on it, as words alone cannot tell."""
+    if np is None:
+        return None
+    raw = getattr(apple, "fingerprint", lambda *_: None)(path)
+    if not raw or len(raw) % 4:
+        return None
+    vector = np.frombuffer(raw, dtype=np.float32)
+    norm = float(np.linalg.norm(vector))
+    if not np.isfinite(norm) or norm <= 0:
+        return None
+    return (vector / norm).astype(np.float32).tobytes()
 
 
 def apple_search_ready() -> bool:

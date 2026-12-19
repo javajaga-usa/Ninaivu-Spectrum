@@ -666,3 +666,16 @@ html[data-edition="spectrum"] .spectrum-sign {
     border-color: color-mix(in srgb, var(--text) 35%, transparent);
   }
 }
+
+/* The cut-out sheet: the lifted people on a checkerboard, so transparency
+   reads as transparency. */
+html[data-edition="spectrum"] .cutout-sheet .cutout-stage {
+  display: grid; place-items: center; min-height: 220px; border-radius: 12px;
+  background: repeating-conic-gradient(rgba(127,127,127,.18) 0 25%, transparent 0 50%) 0 0 / 20px 20px;
+}
+html[data-edition="spectrum"] .cutout-sheet .cutout-stage img { max-width: 100%; max-height: 60vh; display: block; }
+
+html[data-edition="spectrum"] .shortcuts-made { display: grid; gap: 12px; justify-items: start; margin-top: 12px; }
+html[data-edition="spectrum"] .shortcuts-made[hidden] { display: none; }
+html[data-edition="spectrum"] .shortcuts-qr { width: 180px; height: 180px; image-rendering: pixelated; border-radius: 12px; background: #fff; padding: 10px; }
+html[data-edition="spectrum"] .shortcuts-list { margin: 0; padding-left: 1.2em; }

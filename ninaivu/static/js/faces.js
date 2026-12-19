@@ -238,6 +238,9 @@ export class FacesPanel {
       input.select();
     };
 
+    if (person.soft) {
+      card.appendChild(el('div', 'hint soft-portrait', i18n.t('Only soft photos so far')));
+    }
     card.appendChild(el('div', 'hint', person.photo_count === 1
       ? i18n.t('1 photograph')
       : i18n.t('{count} photographs', { count: person.photo_count.toLocaleString(i18n.locale()) })));

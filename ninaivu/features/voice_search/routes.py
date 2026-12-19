@@ -107,8 +107,9 @@ def voice_search():
     found = stories.sniff(data[:64])
     if found is None:
         return jsonify({"error": "That is not a sound recording."}), 415
-    host = _host()
-    if host is None:
+    apple_speech = speech.apple_ready()
+    host = None if apple_speech else _host()
+    if host is None and not apple_speech:
         return jsonify({"error": "The on-device engine is not running."}), 503
     if not _hearing.acquire(timeout=1.0):
         return jsonify({"error": "Ninaivu is listening to other searches; try again in a moment."}), 429
@@ -117,11 +118,18 @@ def voice_search():
         with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
             out.write(data)
         from ...media import media                                # noqa: PLC0415
-        heard = host.call(
-            "transcribe", timeout=HEAR_SECONDS, wait=HOST_WAIT, path=str(path),
-            ffmpeg=media.FFMPEG,
-            languages=speech.languages(getattr(_cfg(), "speech_languages", "ta,en")),
-            translate=True)
+        if apple_speech:
+            try:
+                heard = speech.apple_transcribe(path, media.FFMPEG)
+            except OSError as exc:
+                log.warning("a spoken search could not be written down: %s", exc)
+                return jsonify({"error": "That could not be made out. Try again, a little closer."}), 422
+        else:
+            heard = host.call(
+                "transcribe", timeout=HEAR_SECONDS, wait=HOST_WAIT, path=str(path),
+                ffmpeg=media.FFMPEG,
+                languages=speech.languages(getattr(_cfg(), "speech_languages", "ta,en")),
+                translate=True)
     except runtime.HostBusy:
         return jsonify({"error": "Ninaivu is busy listening; try again in a moment."}), 429
     except runtime.Unavailable as exc:

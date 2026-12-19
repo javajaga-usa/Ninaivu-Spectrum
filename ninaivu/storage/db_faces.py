@@ -445,6 +445,11 @@ def list_people(conn: sqlite3.Connection, roots: "Sequence[str] | str | None" = 
         also=(FACES_GENERATION_KEY,))
 
 
+#: A person whose clearest face scores below this (face_quality, 0-1) has
+#: only soft photographs of them.
+SOFT_PORTRAIT = 0.3
+
+
 def _list_people(conn: sqlite3.Connection, roots: "Sequence[str] | str | None",
                  guard: str, params: list[Any], max_visibility: int,
                  scope: str | None, min_faces: int, gate: Any = None) -> list[dict[str, Any]]:
@@ -452,7 +457,8 @@ def _list_people(conn: sqlite3.Connection, roots: "Sequence[str] | str | None",
         "SELECT p.id, p.name, p.cover_face_id, p.avatar_asset_id, "
         "       COUNT(DISTINCT f.asset_id) AS photo_count, "
         "       COUNT(f.id) AS face_count, "
-        "       MAX(f.id = p.cover_face_id) AS cover_seen "
+        "       MAX(f.id = p.cover_face_id) AS cover_seen, "
+        "       MAX(f.quality) AS best_quality "
         "FROM people_clusters p "
         "JOIN faces f ON f.person_id = p.id "
         "JOIN assets a ON a.id = f.asset_id "
@@ -465,6 +471,10 @@ def _list_people(conn: sqlite3.Connection, roots: "Sequence[str] | str | None",
     people = []
     for row in rows:
         person = dict(row)
+        # Every face of them is small, blurred or badly lit: the portrait is
+        # the best there is, and the People page says so gently.
+        best_quality = person.pop("best_quality", None)
+        person["soft"] = best_quality is not None and float(best_quality) < SOFT_PORTRAIT
         # The stored cover was chosen from every face, but the crop is served
         # only to somebody who may open its photograph. A family member was
         # shown a broken cover for anyone whose best face is in a photograph

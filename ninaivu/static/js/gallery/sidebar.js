@@ -316,7 +316,8 @@ function personButton(person) {
   button.type = 'button';
   button.dataset.person = String(person.id);
   button.title = `${person.name} — ${i18n.t('{count} photographs',
-    { count: Number(person.photo_count || 0).toLocaleString() })}`;
+    { count: Number(person.photo_count || 0).toLocaleString() })}${person.soft
+    ? ` · ${i18n.t('Only soft photos so far')}` : ''}`;
   button.appendChild(person.cover_face_id ? faceImage(person) : initialsFor(person.name));
   const label = document.createElement('span');
   label.textContent = person.name;

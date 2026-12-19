@@ -492,6 +492,7 @@ def duplicate_groups(conn: sqlite3.Connection, roots: Sequence[str] | str, *,
         groups.setdefault(row["dup_group"], []).append(dict(row))
     return [
         {"group": key, "items": items, "best": best_of(items),
+         "reason": best_reason(items, best_of(items)),
          "wasted": sum(i["size"] for i in items[1:])}
         for key, items in groups.items()
         if len(items) > 1
@@ -535,3 +536,33 @@ def best_of(items: Sequence[dict[str, Any]]) -> int | None:
         )
 
     return int(max(items, key=rank)["id"])
+
+
+def best_reason(items: Sequence[dict[str, Any]], best: int | None) -> str:
+    """In a few words, why *best* was chosen over the next one: what the
+    review shows beside "Keep", so tidying is a decision, not a guess.
+    Empty when nothing told them apart."""
+    chosen = next((item for item in items if int(item["id"]) == best), None)
+    others = [item for item in items if int(item["id"]) != best]
+    if chosen is None or not others:
+        return ""
+    if chosen.get("favorite") and not all(o.get("favorite") for o in others):
+        return "your favourite"
+    if int(chosen.get("rating") or 0) > max(int(o.get("rating") or 0) for o in others):
+        return "starred"
+    if all(item.get("looks") is not None for item in items):
+        if round(float(chosen["looks"]), 1) > max(round(float(o["looks"]), 1) for o in others):
+            return "eyes open, best composed"
+    sharp = chosen.get("sharpness")
+    if sharp is not None and all(o.get("sharpness") is None or float(o["sharpness"]) < float(sharp)
+                                 for o in others):
+        return "sharper"
+
+    def pixels(item: dict[str, Any]) -> int:
+        return int(item.get("width") or 0) * int(item.get("height") or 0)
+
+    if pixels(chosen) > max(pixels(o) for o in others):
+        return "more detail"
+    if int(chosen.get("size") or 0) > max(int(o.get("size") or 0) for o in others):
+        return "the fuller copy"
+    return ""

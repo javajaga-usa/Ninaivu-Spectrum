@@ -539,6 +539,15 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector   BLOB NOT NULL
 );
 
+-- Vision's picture fingerprint of each photograph, of unit length: what
+-- "more like this" and the near-duplicate check compare. Apart from the
+-- search vectors above, which describe a picture in words.
+CREATE TABLE IF NOT EXISTS picture_prints (
+    asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+    dim      INTEGER NOT NULL,
+    vector   BLOB NOT NULL
+);
+
 -- Auto-albums. Deliberately not rows in `albums`: those are made by a person
 -- and carry their name and ownership, while these are derived and thrown away
 -- wholesale on every rescan. Sharing one table would mean a scan could rename
@@ -2065,8 +2074,8 @@ from .db_query import (  # noqa: E402,F401 - re-exported
 
 # Search vectors live in embeddings.py; these names are part of db's interface.
 from .embeddings import (  # noqa: E402,F401 - re-exported
-    embedding_store, forget_embeddings, load_embeddings, store_embedding,
-    visible_embedding_ids,
+    embedding_store, forget_embeddings, load_embeddings, print_of, print_store,
+    store_embedding, store_print, visible_embedding_ids,
 )
 
 
@@ -2074,6 +2083,7 @@ from .embeddings import (  # noqa: E402,F401 - re-exported
 # interface, and db.<name> is where everybody reads them.
 from .db_albums import (  # noqa: E402,F401 - re-exported
     album_add,
+    best_reason,
     album_asset_ids,
     album_date,
     album_owner,

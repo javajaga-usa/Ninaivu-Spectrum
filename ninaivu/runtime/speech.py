@@ -360,3 +360,49 @@ def transcribe(kept: dict[str, Any], *, path: str, ffmpeg: str | None = None,
 
 
 TRANSCRIBE = Capability("transcribe", TRANSCRIBE_VERSION, _load, transcribe)
+
+
+# ---------------------------------------------------------------------------
+# Apple's on-device speech transcriber
+# ---------------------------------------------------------------------------
+
+#: The name and version Apple's words are kept under: above every downloaded
+#: model, so stories written down by one are written down again by Apple's.
+APPLE_MODEL = "apple-speech"
+APPLE_VERSION = 10 * TRANSCRIBE_VERSION + 5
+
+
+def apple_ready() -> bool:
+    """Whether this Mac writes speech down itself (macOS 26 and later)."""
+    from . import apple                                         # noqa: PLC0415
+    return apple.wanted() and apple.can("listen")
+
+
+def apple_transcribe(path: str | Path, ffmpeg: str | None = None) -> dict[str, Any]:
+    """A recording written down by Apple's on-device transcriber, in the
+    shape the model host's ``transcribe`` gives. Raises OSError when it
+    cannot be read or heard."""
+    import subprocess                                           # noqa: PLC0415
+    import tempfile                                             # noqa: PLC0415
+    import time                                                 # noqa: PLC0415
+
+    from . import apple                                         # noqa: PLC0415
+    started = time.time()
+    with tempfile.TemporaryDirectory() as folder:
+        wav = Path(folder) / "sound.wav"
+        done = subprocess.run([ffmpeg or "ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(path),
+                               "-vn", "-ac", "1", "-ar", str(RATE), str(wav)],
+                              capture_output=True, text=True, timeout=600, check=False)
+        if done.returncode != 0 or not wav.exists():
+            raise OSError((done.stderr or "the recording could not be read").strip()[:200])
+        heard = apple.listen(wav)
+    if heard is None:
+        raise OSError("Apple's speech transcriber gave no answer")
+    segments = heard.get("segments") or []
+    seconds = max((float(s.get("end") or 0) for s in segments), default=0.0)
+    text = tidy(heard.get("text") or "")
+    return {"text": text, "english": text, "language": "en",
+            "segments": [{"start": float(s.get("start") or 0), "end": float(s.get("end") or 0),
+                          "text": str(s.get("text") or "").strip()} for s in segments],
+            "model": APPLE_MODEL, "version": APPLE_VERSION,
+            "seconds": round(seconds, 1), "took": round(time.time() - started, 1)}

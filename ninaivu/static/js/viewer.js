@@ -216,6 +216,7 @@ export class Viewer extends EventTarget {
         }});
       } catch { this.toast?.(i18n.t('Creative Studio could not open. Please refresh and try again.')); }
     };
+    if (q('#v-cutout')) q('#v-cutout').onclick = () => this.cutOut();
     if (q('#v-info-close')) q('#v-info-close').onclick = () => this.toggleInfo(false);
     q('#v-similar').onclick = () => this.loadSimilar();
     // The button asks how to play before it plays; Space starts at once with
@@ -908,7 +909,11 @@ export class Viewer extends EventTarget {
    * juggling a build endpoint and a fetch endpoint.
    */
   async playViaProxy(item) {
-    const url = `/api/proxy/${item.id}`;
+    // HEVC where this browser plays it (Safari, and Chrome or Edge on a Mac
+    // or a recent phone): half the size of H.264 for the same picture.
+    const hevc = item.kind === 'video'
+      && document.createElement('video').canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') !== '';
+    const url = `/api/proxy/${item.id}${hevc ? '?codec=hevc' : ''}`;
     const panel = document.createElement('div');
     panel.className = 'unsupported';
     const heading = document.createElement('h3');
@@ -1004,6 +1009,8 @@ export class Viewer extends EventTarget {
     if (playground) playground.hidden = !this.canDownload || item.kind !== 'picture';
     const create = this.root.querySelector('#v-create');
     if (create) create.hidden = !this.canDownload || item.kind !== 'picture';
+    const cutout = this.root.querySelector('#v-cutout');
+    if (cutout) cutout.hidden = !this.canDownload || item.kind !== 'picture';
     this.root.querySelector('#v-name').textContent = item.name;
     const bits = [
       item.date,
@@ -1159,6 +1166,54 @@ export class Viewer extends EventTarget {
         new CustomEvent('tag', { detail: { tag } }),
       );
       this.infoTags.appendChild(chip);
+    }
+  }
+
+  /** The people in this photograph lifted onto transparency by Apple's
+   *  Vision (/api/cutout), shown on a checkerboard to save as a sticker. */
+  async cutOut() {
+    const item = this.item;
+    if (!item || item.kind !== 'picture') return;
+    this.stopSlideshow?.();
+    const sheet = document.createElement('div');
+    sheet.className = 'modal cutout-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.innerHTML = `<div class="modal-card narrow">
+      <h2>${i18n.t('Cut out the people')}</h2>
+      <div class="cutout-stage" aria-busy="true"><p class="hint">${i18n.t('Lifting them out…')}</p></div>
+      <div class="modal-foot"><div class="spacer"></div>
+        <a class="btn" data-act="save" hidden>${i18n.t('Save as a sticker')}</a>
+        <button class="btn primary" data-act="close">${i18n.t('Done')}</button></div></div>`;
+    document.body.appendChild(sheet);
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const close = () => { sheet.remove(); document.removeEventListener('keydown', onKey, true); };
+    document.addEventListener('keydown', onKey, true);
+    sheet.querySelector('[data-act="close"]').onclick = close;
+    sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+    const stage = sheet.querySelector('.cutout-stage');
+    try {
+      const response = await fetch(`/api/cutout/${item.id}`, {credentials: 'same-origin'});
+      if (!response.ok) {
+        const answer = await response.json().catch(() => ({}));
+        throw new Error(answer.message || answer.description || i18n.t('Nobody stands out from this photograph.'));
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const picture = new Image();
+      picture.alt = i18n.t('The people, cut out');
+      picture.src = url;
+      stage.replaceChildren(picture);
+      const save = sheet.querySelector('[data-act="save"]');
+      save.href = `/api/cutout/${item.id}?download=1`;
+      save.download = `${(item.name || 'photo').replace(/\.[^.]+$/, '')} cut out.png`;
+      save.hidden = false;
+    } catch (error) {
+      const note = document.createElement('p');
+      note.className = 'hint';
+      note.textContent = error.message;
+      stage.replaceChildren(note);
+    } finally {
+      stage.removeAttribute('aria-busy');
     }
   }
 
@@ -1534,6 +1589,7 @@ export class Viewer extends EventTarget {
       case 'i': this.toggleInfo(); return true;
       case 'v': this.stories?.toggle(); return true;
       case 's': this.loadSimilar(); return true;
+      case 'c': if (this.canDownload && this.item?.kind === 'picture') { this.cutOut(); return true; } return false;
       case 'r': this.rotate(event.shiftKey ? -90 : 90); return true;
       case 'd': this.root.querySelector('#v-download').click(); return true;
       case '+': case '=': this.zoomBy(1.4); return true;

@@ -828,6 +828,7 @@
         <button class="icon-btn" id="v-letter" title="Read aloud" data-i18n-title="Read aloud" aria-label="Read aloud" data-i18n-label="Read aloud" hidden><svg viewBox="0 0 24 24"><path d="M4 6.5h11a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V8A1.5 1.5 0 0 1 4 6.5Z"/><path d="m3 7.5 6.5 5 6.5-5"/><path d="M19 9.5a3.5 3.5 0 0 1 0 5M21 7.5a6.5 6.5 0 0 1 0 9"/></svg><span class="viewer-tools-more-label" data-i18n="Read aloud">Read aloud</span></button>
         <button class="icon-btn" id="v-ai-playground" title="Sudar — edit this photo" data-i18n-title="Sudar — edit this photo" aria-label="Sudar — edit this photo" data-i18n-label="Sudar — edit this photo" hidden><svg viewBox="0 0 24 24"><path d="m4 20 10.5-10.5M12.5 7.5l4 4"/><path d="M18 2.5v4M16 4.5h4M20.5 10v3M19 11.5h3M9 3v2.5M7.75 4.25h2.5"/></svg><span class="viewer-tools-more-label" data-i18n="Edit with Sudar (AI)">Edit with Sudar (AI)</span></button>
         <button class="icon-btn" id="v-create" title="Make a card, collage or calendar" data-i18n-title="Make a card, collage or calendar" aria-label="Make a card" data-i18n-label="Make a card" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/></svg><span class="viewer-tools-more-label" data-i18n="Make a card">Make a card</span></button>
+        <button class="icon-btn" id="v-cutout" hidden title="Cut out the people (C)" data-i18n-title="Cut out the people (C)"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg><span class="viewer-tools-more-label" data-i18n="Cut out the people">Cut out the people</span></button>
         <button class="icon-btn" id="v-rotate" title="Rotate (R)" data-i18n-title="Rotate (R)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span class="viewer-tools-more-label" data-i18n="Rotate">Rotate</span></button>
         <!-- Sparkles, not a magnifier: a magnifying glass with a plus in it
              is the zoom-in icon. Sudar, the AI editor above, has a wand so the
@@ -1347,6 +1348,7 @@
       <dt>F</dt><dd data-i18n="Favourite">Favourite</dd>
       <dt>I</dt><dd data-i18n="Details — camera, lens, where the date came from">Details &mdash; camera, lens, where the date came from</dd>
       <dt>S</dt><dd data-i18n="Find visually similar">Find visually similar</dd>
+      <dt>C</dt><dd data-i18n="Cut out the people">Cut out the people</dd>
       <dt>V</dt><dd data-i18n="Voice stories about this photo">Voice stories about this photo</dd>
       <dt>R</dt><dd data-i18n="Rotate (hold Shift to go the other way)">Rotate (hold Shift to go the other way)</dd>
       <dt>D</dt><dd data-i18n="Download">Download</dd>
@@ -1369,7 +1371,7 @@
     <p class="about-blurb" data-i18n="Ninaivu keeps your family’s photographs and videos at home, on a computer you own, not in somebody else’s cloud. It finds faces, places and moments, and lets everyone search the library by simply describing what they remember. Each person sees what is meant for them, and the backup leaves the house only encrypted, where you choose.">Ninaivu keeps your family’s photographs and videos at home, on a computer you own, not in somebody else’s cloud. It finds faces, places and moments, and lets everyone search the library by simply describing what they remember. Each person sees what is meant for them, and the backup leaves the house only encrypted, where you choose.</p>
     <p><span data-i18n="Version">Version</span> {{ about.version }}</p>
     <p>{{ about.copyright }}</p>
-    <p class="hint spectrum-sign">Spectrum Edition · வண்ணாலை · made for jaga, on his Mac Studio</p>
+    <p class="hint spectrum-sign">Spectrum Edition · made for jaga, on his Mac Studio</p>
     <p class="hint" data-i18n="Free software under the MIT licence.">Free software under the MIT licence.</p>
     <div class="modal-foot"><div class="spacer"></div><button class="btn primary" id="about-close" data-i18n="Got it">Got it</button></div>
   </div>

@@ -47,6 +47,8 @@ PER_SECOND = 20.0
 
 def ready() -> str | None:
     """Why stories cannot be written down on this computer, or None."""
+    if speech.apple_ready():
+        return None
     if importlib.util.find_spec("sherpa_onnx") is None:
         return said("the speech reader is not installed (Voice stories as words, under Extras on the Home & extensions page)")
     if speech.chosen_model() is None:
@@ -78,7 +80,7 @@ class Transcriber:
     @property
     def enabled(self) -> bool:
         from ..server import features                      # noqa: PLC0415
-        return features.on(self.cfg, "ai_runtime")
+        return features.on(self.cfg, "ai_runtime") or speech.apple_ready()
 
     @property
     def running(self) -> bool:
@@ -144,8 +146,9 @@ class Transcriber:
         if why_not:
             self._say(message=why_not, owed=0)
             return self.status()
-        model = speech.chosen_model()
-        version = speech.version_of(model)
+        apple_speech = speech.apple_ready()
+        model = speech.APPLE_MODEL if apple_speech else speech.chosen_model()
+        version = speech.APPLE_VERSION if apple_speech else speech.version_of(model)
         conn = self._connect()
         folder = stories.folder_for(self.cfg.state_dir)
         self._say(running=True, done=0, failed=0, message="",
@@ -176,6 +179,19 @@ class Transcriber:
             self._say(failed=self._state["failed"] + 1)
             return True
         seconds = float(story.get("duration") or 0) or path.stat().st_size / 4000
+        if version == speech.APPLE_VERSION:
+            # Apple's transcriber, on the Neural Engine: no model host, no
+            # download of ours, English as the edition is.
+            try:
+                result = speech.apple_transcribe(path, media.FFMPEG)
+            except OSError as exc:
+                log.warning("voice story %s could not be written down: %s", story["id"], exc)
+                story_words.fail(conn, story["id"], version, str(exc))
+                self._say(failed=self._state["failed"] + 1)
+                return True
+            if story_words.store(conn, story["id"], result):
+                self._say(done=self._state["done"] + 1)
+            return True
         try:
             result = self._host().call(
                 "transcribe", stop=self._stop,
@@ -205,5 +221,5 @@ class Transcriber:
         with self._lock:
             state = dict(self._state)
         state["enabled"] = self.enabled
-        state["model"] = speech.chosen_model()
+        state["model"] = speech.APPLE_MODEL if speech.apple_ready() else speech.chosen_model()
         return state

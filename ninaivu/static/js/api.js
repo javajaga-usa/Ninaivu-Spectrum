@@ -94,6 +94,7 @@ export const home = (() => {
     getCapsules: (options) => send('GET', '/api/capsules', options),
     getCapsulesByCapsuleId: (capsuleId, options) => send('GET', `/api/capsules/${seg(capsuleId)}`, options),
     postCapsules: (options) => send('POST', '/api/capsules', options),
+    getCutoutByAssetId: (assetId, options) => send('GET', `/api/cutout/${seg(assetId)}`, options),
     postDelete: (options) => send('POST', '/api/delete', options),
     getDiscover: (options) => send('GET', '/api/discover', options),
     getDownloadByAssetId: (assetId, options) => send('GET', `/api/download/${seg(assetId)}`, options),
@@ -256,6 +257,8 @@ export const admin = (() => {
     patchAlbumsByAlbumId: (albumId, options) => send('PATCH', `/api/albums/${seg(albumId)}`, options),
     postAlbums: (options) => send('POST', '/api/albums', options),
     postAlbumsByAlbumIdItems: (albumId, options) => send('POST', `/api/albums/${seg(albumId)}/items`, options),
+    getAdminApplePhotos: (options) => send('GET', '/api/admin/apple-photos', options),
+    postAdminApplePhotos: (options) => send('POST', '/api/admin/apple-photos', options),
     getArchiveCapacityProgress: (options) => send('GET', '/api/archive/capacity/progress', options),
     getArchiveLogs: (options) => send('GET', '/api/archive/logs', options),
     getArchiveManifestCsv: (options) => send('GET', '/api/archive/manifest.csv', options),
@@ -384,6 +387,7 @@ export const admin = (() => {
     getAdminCopies: (options) => send('GET', '/api/admin/copies', options),
     getCopies: (options) => send('GET', '/api/copies', options),
     getCopiesSingle: (options) => send('GET', '/api/copies/single', options),
+    getCutoutByAssetId: (assetId, options) => send('GET', `/api/cutout/${seg(assetId)}`, options),
     getAdminDatePolicy: (options) => send('GET', '/api/admin/date-policy', options),
     postAdminDatePolicy: (options) => send('POST', '/api/admin/date-policy', options),
     postDelete: (options) => send('POST', '/api/delete', options),
@@ -656,6 +660,10 @@ export const admin = (() => {
     deleteSharesByToken: (token, options) => send('DELETE', `/api/shares/${seg(token)}`, options),
     getShares: (options) => send('GET', '/api/shares', options),
     postShares: (options) => send('POST', '/api/shares', options),
+    getAdminShortcutsByTokenQrPng: (token, options) => send('GET', `/api/admin/shortcuts/${seg(token)}/qr.png`, options),
+    getShortcutsByToken: (token, options) => send('GET', `/api/shortcuts/${seg(token)}/`, options),
+    getShortcutsByTokenByName: (token, name, options) => send('GET', `/api/shortcuts/${seg(token)}/${seg(name)}`, options),
+    postAdminShortcuts: (options) => send('POST', '/api/admin/shortcuts', options),
     postAdminShutdown: (options) => send('POST', '/api/admin/shutdown', options),
     getSimilarByAssetId: (assetId, options) => send('GET', `/api/similar/${seg(assetId)}`, options),
     deleteSmartAlbumsByAlbumId: (albumId, options) => send('DELETE', `/api/smart-albums/${seg(albumId)}`, options),
@@ -733,6 +741,6 @@ const grouped = (face, sizes) => {
 };
 
 export const areas = {
-  home: grouped(home, 'aiPlayground:8,albums:6,ask:4,askFamily:7,askNinaivu:2,asset:23,assets:2,auth:11,avatar:1,books:9,capsules:4,delete:1,discover:1,download:2,duplicates:5,easyView:4,eventAlbums:4,faces:3,facets:1,familyTree:3,festivals:2,file:1,films:12,frame:2,geo:5,handover:4,health:1,life:4,liveVideo:1,me:5,memories:1,moments:3,occasions:1,ourYear:3,phoneBackup:5,phoneKeys:3,placeholders:1,portrait:1,preview:1,prints:6,privacy:1,private:1,proxy:1,rotate:1,screening:2,segments:1,share:7,shares:3,similar:1,smartAlbums:4,stacks:3,status:4,stories:2,stream:1,suggest:1,thenAndNow:4,thumb:1,thumbs:2,timeline:1,upload:1,visibility:1,voiceSearch:2,youngFaces:4'),
-  admin: grouped(admin, 'about:1,aiModels:4,aiPlayground:8,albums:6,archive:24,ask:4,askFamily:7,askNinaivu:2,asset:23,assets:3,assignable:1,attention:1,audit:1,auth:9,avatar:1,backupDrill:2,backupHealth:3,backups:3,books:9,capsules:4,cloud:26,components:2,copies:3,datePolicy:2,delete:1,devices:2,digest:4,discover:1,disks:2,download:2,drives:8,duplicates:5,easyView:4,eventAlbums:4,events:1,exactCopies:2,extensions:2,faces:20,facets:1,familyTree:3,festivals:2,file:1,films:12,fingerprints:1,firstDay:2,fit:1,folder:1,folders:2,frame:2,geo:5,handover:9,health:1,import:4,intents:3,jobs:2,journal:3,keepsake:2,largeFiles:2,libraries:3,library:4,life:4,liveVideo:1,locations:4,me:5,memories:1,migration:11,mirror:12,moments:3,notifications:3,occasions:1,offsite:6,oldDates:7,ourYear:3,overview:1,people:7,performance:1,phoneBackup:5,phoneBackups:3,phoneKeys:5,placeholders:1,portrait:1,preview:2,prints:6,privacy:3,private:1,problems:2,proxy:1,recycle:4,repair:4,reveal:1,revealFolder:1,rotate:1,safety:1,scan:2,screening:4,scrubber:4,segments:1,server:7,settings:5,setupCheck:1,share:7,shares:3,shutdown:1,similar:1,smartAlbums:4,space:1,stacks:3,status:4,storageReport:1,stories:2,straighten:8,stream:1,suggest:1,thenAndNow:4,thumb:1,thumbs:2,timeline:1,tvAlbum:3,upload:1,uploads:4,visibility:7,voiceSearch:2,workload:2,xmp:2,youngFaces:4'),
+  home: grouped(home, 'aiPlayground:8,albums:6,ask:4,askFamily:7,askNinaivu:2,asset:23,assets:2,auth:11,avatar:1,books:9,capsules:4,cutout:1,delete:1,discover:1,download:2,duplicates:5,easyView:4,eventAlbums:4,faces:3,facets:1,familyTree:3,festivals:2,file:1,films:12,frame:2,geo:5,handover:4,health:1,life:4,liveVideo:1,me:5,memories:1,moments:3,occasions:1,ourYear:3,phoneBackup:5,phoneKeys:3,placeholders:1,portrait:1,preview:1,prints:6,privacy:1,private:1,proxy:1,rotate:1,screening:2,segments:1,share:7,shares:3,similar:1,smartAlbums:4,stacks:3,status:4,stories:2,stream:1,suggest:1,thenAndNow:4,thumb:1,thumbs:2,timeline:1,upload:1,visibility:1,voiceSearch:2,youngFaces:4'),
+  admin: grouped(admin, 'about:1,aiModels:4,aiPlayground:8,albums:6,applePhotos:2,archive:24,ask:4,askFamily:7,askNinaivu:2,asset:23,assets:3,assignable:1,attention:1,audit:1,auth:9,avatar:1,backupDrill:2,backupHealth:3,backups:3,books:9,capsules:4,cloud:26,components:2,copies:3,cutout:1,datePolicy:2,delete:1,devices:2,digest:4,discover:1,disks:2,download:2,drives:8,duplicates:5,easyView:4,eventAlbums:4,events:1,exactCopies:2,extensions:2,faces:20,facets:1,familyTree:3,festivals:2,file:1,films:12,fingerprints:1,firstDay:2,fit:1,folder:1,folders:2,frame:2,geo:5,handover:9,health:1,import:4,intents:3,jobs:2,journal:3,keepsake:2,largeFiles:2,libraries:3,library:4,life:4,liveVideo:1,locations:4,me:5,memories:1,migration:11,mirror:12,moments:3,notifications:3,occasions:1,offsite:6,oldDates:7,ourYear:3,overview:1,people:7,performance:1,phoneBackup:5,phoneBackups:3,phoneKeys:5,placeholders:1,portrait:1,preview:2,prints:6,privacy:3,private:1,problems:2,proxy:1,recycle:4,repair:4,reveal:1,revealFolder:1,rotate:1,safety:1,scan:2,screening:4,scrubber:4,segments:1,server:7,settings:5,setupCheck:1,share:7,shares:3,shortcuts:4,shutdown:1,similar:1,smartAlbums:4,space:1,stacks:3,status:4,storageReport:1,stories:2,straighten:8,stream:1,suggest:1,thenAndNow:4,thumb:1,thumbs:2,timeline:1,tvAlbum:3,upload:1,uploads:4,visibility:7,voiceSearch:2,workload:2,xmp:2,youngFaces:4'),
 };

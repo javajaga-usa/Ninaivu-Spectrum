@@ -1027,6 +1027,64 @@ def group_duplicates(rows: Iterable[tuple[int, str]],
             for asset_id in ids}
 
 
+#: How close two of Vision's fingerprints must be (cosine) for two pictures
+#: taken on the same day to count as the same shot. Copies sit at 0.99 and
+#: more; a burst of one moment above 0.97; two scenes of the same afternoon
+#: below. Measured on the Mac Studio.
+PRINT_TWIN = 0.97
+
+
+def join_by_prints(groups: dict[int, str], rows: Iterable[tuple[int, str | None]],
+                   prints: dict[int, bytes], *, twin: float = PRINT_TWIN) -> dict[int, str]:
+    """*groups* (``asset id -> group key``, from the picture hash) with the
+    pictures Vision's fingerprints find to be the same shot joined to them.
+
+    Only pictures of the same day are compared, so the work is the size of a
+    day, not of the library, and two similar sunsets years apart are never
+    called duplicates. A picture with no fingerprint, or no day, keeps what
+    the hash said. The hash's groups are never split: this only joins.
+    """
+    by_day: dict[str, list[int]] = {}
+    for asset_id, day in rows:
+        if day and int(asset_id) in prints:
+            by_day.setdefault(str(day)[:10], []).append(int(asset_id))
+    merged = _Merged()
+    for ids in by_day.values():
+        if len(ids) < 2:
+            continue
+        widths = {len(prints[i]) for i in ids}
+        if len(widths) != 1:
+            continue
+        matrix = np.frombuffer(b"".join(prints[i] for i in ids),
+                               dtype=np.float32).reshape(len(ids), -1)
+        close = np.argwhere(np.triu(matrix @ matrix.T, 1) >= twin)
+        for one, other in close:
+            merged.merge(ids[int(one)], ids[int(other)])
+    if not merged.parent:
+        return groups
+    # The hash's own groups are one set each, so a print joining any member
+    # joins the whole group.
+    members: dict[str, list[int]] = {}
+    for asset_id, key in groups.items():
+        members.setdefault(key, []).append(asset_id)
+    for ids in members.values():
+        for other in ids[1:]:
+            merged.merge(ids[0], other)
+    out = dict(groups)
+    sets: dict[Any, list[int]] = {}
+    for asset_id in merged.parent:
+        sets.setdefault(merged.root(asset_id), []).append(asset_id)
+    for ids in sets.values():
+        if len(ids) < 2:
+            continue
+        # The hash's key where one of them had one, so a group that only grew
+        # keeps its name; otherwise one made from the smallest id.
+        key = next((groups[i] for i in sorted(ids) if i in groups), f"print-{min(ids)}")
+        for asset_id in ids:
+            out[asset_id] = key
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Scanner service
 # ---------------------------------------------------------------------------
@@ -2165,6 +2223,8 @@ class Scanner:
             if self._stop.is_set():
                 return self._finish("idle", "Cancelled")
 
+            self._file_apple_photos(conn)
+            self._update_spotlight(conn)
             self._finish("done", "Library up to date")
         except Exception as exc:  # noqa: BLE001
             self.progress.update(message=f"Scan failed: {exc}", errors=1)
@@ -2843,6 +2903,30 @@ class Scanner:
             log.info("reading %d files again that were never read and claim a "
                      "thumbnail they do not have", retried)
 
+    # -- Apple Photos -----------------------------------------------------------
+    def _file_apple_photos(self, conn) -> None:
+        """Albums, favourites and hidden items for what was copied from
+        Apple Photos and is now indexed (runtime/apple_photos.py)."""
+        try:
+            from ..runtime import apple_photos                  # noqa: PLC0415
+            filed = apple_photos.file_record(conn, self.cfg.state_dir)
+            if filed:
+                log.info("Apple Photos: %s items filed into albums and favourites", f"{filed:,}")
+        except Exception as exc:  # noqa: BLE001 - filing is a nicety
+            log.info("Apple Photos not filed: %s", exc)
+
+    # -- Spotlight ------------------------------------------------------------
+    def _update_spotlight(self, conn) -> None:
+        """What is new given to the Mac's Spotlight (runtime/spotlight.py), or
+        everything taken out when the setting is off. Never fails a scan."""
+        try:
+            from ..runtime import spotlight                     # noqa: PLC0415
+            given = spotlight.update(conn, bool(getattr(self.cfg, "spotlight", False)))
+            if given:
+                log.info("Spotlight: %s photographs given", f"{given:,}")
+        except Exception as exc:  # noqa: BLE001 - Spotlight is a nicety
+            log.info("Spotlight not updated: %s", exc)
+
     # -- duplicates -------------------------------------------------------
     def _link_duplicates(self, conn, root: str) -> None:
         """Group the pictures that are the same shot, writing only what moved.
@@ -2857,7 +2941,7 @@ class Scanner:
         """
         started = time.time()
         rows = conn.execute(
-            "SELECT id, phash, dup_group, live_clip, raw_twin FROM assets "
+            "SELECT id, phash, dup_group, live_clip, raw_twin, date_key FROM assets "
             "WHERE root=? AND phash IS NOT NULL AND trashed=0",
             (root,),
         ).fetchall()
@@ -2874,6 +2958,14 @@ class Scanner:
              if not (row["live_clip"] or row["raw_twin"])),
             self.cfg.duplicate_distance,
         )
+        wanted = join_by_prints(
+            wanted,
+            [(row["id"], row["date_key"]) for row in rows
+             if not (row["live_clip"] or row["raw_twin"])],
+            dict(conn.execute(
+                "SELECT p.asset_id, p.vector FROM picture_prints p "
+                "JOIN assets a ON a.id = p.asset_id WHERE a.root=? AND a.trashed=0",
+                (root,)).fetchall()))
         # Rows that have *left* a group are in here too, with ``None``: a
         # picture whose only twin was deleted is no longer a duplicate.
         changed = [(wanted.get(row["id"]), row["id"]) for row in rows
@@ -3507,6 +3599,8 @@ class Scanner:
                 db.store_embedding(
                     conn, asset_id, self.ai.model_id, len(vector) // 4, vector
                 )
+            if (print_ := result.get("print")) is not None:
+                db.store_print(conn, asset_id, print_)
         # A clip was just judged by its poster frame alone. Its moments are
         # read again after this (_tag_video_keyframes), so that verdict does
         # not stand in for the one on every moment of it.

@@ -100,8 +100,22 @@ def proxies_dir(state_dir: Path | str) -> Path:
     return Path(state_dir) / "proxies"
 
 
-def proxy_path(state_dir: Path | str, asset_id: int) -> Path:
-    return proxies_dir(state_dir) / f"{int(asset_id)}-v{PROXY_VERSION}.mp4"
+#: The codecs a playback copy may be made in. HEVC is about half the size of
+#: H.264 at the same quality, made on the Mac's media engine; it is made only
+#: for a browser that says it plays it (Safari, Chrome and Edge on a Mac or a
+#: recent phone), and every other browser is given H.264 as before.
+CODECS = ("h264", "hevc")
+HEVC_BITRATE = "3M"
+
+
+def proxy_path(state_dir: Path | str, asset_id: int, codec: str = "h264") -> Path:
+    suffix = "-hevc" if codec == "hevc" else ""
+    return proxies_dir(state_dir) / f"{int(asset_id)}-v{PROXY_VERSION}{suffix}.mp4"
+
+
+def _key(asset_id: int, codec: str) -> Any:
+    """The build table's key: the id alone for H.264, as it always was."""
+    return int(asset_id) if codec != "hevc" else (int(asset_id), "hevc")
 
 
 def needs_proxy(ext: str, kind: str = "video") -> bool:
@@ -116,6 +130,31 @@ def needs_proxy(ext: str, kind: str = "video") -> bool:
 #: at that path, so it is asked once per path and kept; a test that points
 #: :func:`ffmpeg_path` somewhere else gets that binary's answer, not this one's.
 _hardware_h264: dict[str, bool] = {}
+_hardware_hevc: dict[str, bool] = {}
+
+
+def _has_hardware_hevc(ffmpeg: str | None) -> bool:
+    """Whether *ffmpeg* has Apple's hardware HEVC encoder."""
+    if not ffmpeg:
+        return False
+    seen = _hardware_hevc.get(ffmpeg)
+    if seen is None:
+        try:
+            listed = subprocess.run([ffmpeg, "-hide_banner", "-encoders"],
+                                    capture_output=True, text=True, timeout=30,
+                                    check=False).stdout
+        except (OSError, subprocess.SubprocessError):
+            listed = ""
+        if isinstance(listed, bytes):
+            listed = listed.decode("utf-8", "replace")
+        seen = "hevc_videotoolbox" in listed
+        _hardware_hevc[ffmpeg] = seen
+    return seen
+
+
+def hevc_available() -> bool:
+    """Whether HEVC copies can be made here (the media engine's encoder)."""
+    return _has_hardware_hevc(ffmpeg_path())
 
 
 def _has_hardware_h264(ffmpeg: str | None) -> bool:
@@ -144,7 +183,7 @@ def _has_hardware_h264(ffmpeg: str | None) -> bool:
     return seen
 
 
-def _video_args(threads: int, preset: str, crf: str) -> list[str]:
+def _video_args(threads: int, preset: str, crf: str, codec: str = "h264") -> list[str]:
     # Note on decode hardware acceleration: `-hwaccel videotoolbox` is
     # deliberately absent. The ffmpeg build this edition ships with has the
     # VideoToolbox *encoders* (used below) but no VideoToolbox *decoders*, so
@@ -154,6 +193,10 @@ def _video_args(threads: int, preset: str, crf: str) -> list[str]:
     # side is the real win and is kept; if a future ffmpeg gains VT decoders,
     # revisit this.
     scale = ["-vf", f"scale=-2:'min({PROXY_HEIGHT},ih)'"]
+    if codec == "hevc" and _has_hardware_hevc(ffmpeg_path()):
+        # hvc1, not hev1: the tag Safari and QuickTime insist on.
+        return [*scale, "-c:v", "hevc_videotoolbox", "-b:v", HEVC_BITRATE,
+                "-tag:v", "hvc1", "-pix_fmt", "yuv420p"]
     if _has_hardware_h264(ffmpeg_path()):
         # The chip, not the cores: faster than realtime at a quality the sofa
         # cannot tell from the original, and every core left to the scan.
@@ -196,11 +239,12 @@ class ProxyStore:
     def available(self) -> bool:
         return bool(ffmpeg_path())
 
-    def path_for(self, asset_id: int) -> Path:
-        return proxy_path(self.state_dir, asset_id)
+    def path_for(self, asset_id: int, codec: str = "h264") -> Path:
+        return proxy_path(self.state_dir, asset_id, codec)
 
-    def ready(self, asset_id: int, source: Path | None = None) -> Path | None:
-        path = self.path_for(asset_id)
+    def ready(self, asset_id: int, source: Path | None = None,
+              codec: str = "h264") -> Path | None:
+        path = self.path_for(asset_id, codec)
         if source is not None and not matches_source(path, source):
             return None
         if path.exists() and path.stat().st_size > 0:
@@ -224,11 +268,12 @@ class ProxyStore:
             return [state for state in self._builds.values()
                     if state.state == "building"]
 
-    def status(self, asset_id: int, source: Path | None = None) -> BuildState:
-        if self.ready(asset_id, source):
+    def status(self, asset_id: int, source: Path | None = None,
+               codec: str = "h264") -> BuildState:
+        if self.ready(asset_id, source, codec):
             return BuildState(asset_id, "ready", 100)
         with self._guard:
-            existing = self._builds.get(int(asset_id))
+            existing = self._builds.get(_key(asset_id, codec))
         if existing and (existing.state != "ready" or source is None):
             return existing
         if not self.available:
@@ -239,19 +284,22 @@ class ProxyStore:
 
     # -- building ---------------------------------------------------------
     def start(self, asset_id: int, source: Path, duration: float | None = None,
-              kind: str = "video") -> BuildState:
+              kind: str = "video", codec: str = "h264") -> BuildState:
         """Begin a conversion unless one is already running or done.
 
         *kind* ``audio`` makes a sound-only copy; anything else, a video.
         """
         asset_id = int(asset_id)
-        if self.ready(asset_id, source):
+        if codec == "hevc" and (kind == "audio" or not hevc_available()):
+            codec = "h264"
+        key = _key(asset_id, codec)
+        if self.ready(asset_id, source, codec):
             return BuildState(asset_id, "ready", 100)
         if not self.available:
-            return self.status(asset_id, source)
+            return self.status(asset_id, source, codec)
 
         with self._guard:
-            running = self._builds.get(asset_id)
+            running = self._builds.get(key)
             if running and running.state == "building":
                 return running
             # Each conversion waits in a thread of its own for one of the
@@ -263,18 +311,18 @@ class ProxyStore:
                 return BuildState(asset_id, "busy", 0,
                                   "Too many videos are being converted. Try again in a minute.")
             state = BuildState(asset_id, "building", 0, "Converting…")
-            self._builds[asset_id] = state
+            self._builds[key] = state
 
         thread = threading.Thread(
-            target=self._run, args=(asset_id, Path(source), duration, kind),
+            target=self._run, args=(asset_id, Path(source), duration, kind, codec),
             name=f"proxy-{asset_id}", daemon=True)
         thread.start()
         return state
 
     def _run(self, asset_id: int, source: Path, duration: float | None,
-             kind: str = "video") -> None:
-        state = self._builds[asset_id]
-        target = self.path_for(asset_id)
+             kind: str = "video", codec: str = "h264") -> None:
+        state = self._builds[_key(asset_id, codec)]
+        target = self.path_for(asset_id, codec)
         # A temporary name, renamed into place only once ffmpeg is happy, so a
         # killed process can never leave a half-encoded file that looks ready.
         tmp = target.with_suffix(f".{os.getpid()}.part.mp4")
@@ -283,26 +331,26 @@ class ProxyStore:
             self._slots.acquire()
             state.message = "Converting…"
         try:
-            self._convert(asset_id, state, source, target, tmp, duration, kind)
+            self._convert(asset_id, state, source, target, tmp, duration, kind, codec)
         finally:
             self._slots.release()
 
     def _convert(self, asset_id: int, state: BuildState, source: Path,
                  target: Path, tmp: Path, duration: float | None,
-                 kind: str = "video") -> None:
+                 kind: str = "video", codec: str = "h264") -> None:
         import tempfile
 
         try:
             version = source_version(source)
             target.parent.mkdir(parents=True, exist_ok=True)
             if not source.exists():
-                self._finish(asset_id, "failed", "The original file is missing.")
+                self._finish(_key(asset_id, codec), "failed", "The original file is missing.")
                 return
 
             from .resources import compute_threads
             threads = compute_threads()
             picture = (["-vn"] if kind == "audio"
-                       else _video_args(threads, "veryfast", "23"))
+                       else _video_args(threads, "veryfast", "23", codec))
             command = [
                 ffmpeg_path(), "-v", "error", "-nostdin", "-y",
                 "-threads", str(threads),
@@ -348,7 +396,7 @@ class ProxyStore:
                 else:
                     message = (errors.strip().splitlines()[-1][:200]
                                if errors.strip() else "Conversion failed.")
-                self._finish(asset_id, "failed", message)
+                self._finish(_key(asset_id, codec), "failed", message)
                 return
 
             if source_version(source) != version:
@@ -356,13 +404,13 @@ class ProxyStore:
             tmp.replace(target)
             stamp_source(target, version)
             self.evict()
-            self._finish(asset_id, "ready", "")
+            self._finish(_key(asset_id, codec), "ready", "")
         except Exception as exc:  # noqa: BLE001 - a failed proxy is not fatal
             try:
                 tmp.unlink(missing_ok=True)
             except OSError:
                 pass
-            self._finish(asset_id, "failed", str(exc)[:200])
+            self._finish(_key(asset_id, codec), "failed", str(exc)[:200])
 
     @staticmethod
     def _track(process, state: BuildState, duration: float | None) -> None:
@@ -381,7 +429,7 @@ class ProxyStore:
             elif key == "progress" and value == "end":
                 state.percent = 100
 
-    def _finish(self, asset_id: int, state_name: str, message: str) -> None:
+    def _finish(self, asset_id: Any, state_name: str, message: str) -> None:
         with self._guard:
             state = self._builds.get(asset_id)
             if state:

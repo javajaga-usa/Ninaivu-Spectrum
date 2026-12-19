@@ -7,6 +7,8 @@ admin | GET                  | /api/admin/ai-models | admin | reads | - | ai_mod
 admin | DELETE               | /api/admin/ai-models/<model_id> | admin | writes | same origin | ai_models.delete_model | -
 admin | POST                 | /api/admin/ai-models/<model_id>/download | admin | writes | same origin | ai_models.download_model | -
 admin | POST                 | /api/admin/ai-models/download-needed | admin | writes | same origin | ai_models.download_needed | -
+admin | GET                  | /api/admin/apple-photos | admin | reads | - | admin.apple_photos_status | -
+admin | POST                 | /api/admin/apple-photos | admin | writes | same origin | admin.apple_photos_start | -
 admin | PATCH                | /api/admin/assets/<int:asset_id>/creation-date | admin | writes | same origin | admin.change_creation_date | -
 admin | GET                  | /api/admin/assignable | admin | reads | - | admin.assignable | -
 admin | GET                  | /api/admin/attention | admin | reads | - | admin.attention | -
@@ -125,6 +127,8 @@ admin | GET                  | /api/admin/settings/all | admin | reads | - | adm
 admin | POST                 | /api/admin/settings/all | admin | writes | same origin | admin.settings_all_change | -
 admin | POST                 | /api/admin/settings/index-folder | admin | writes | same origin | migration.index_folder | -
 admin | GET                  | /api/admin/setup-check | admin | reads | - | setup_check.setup_check_state | -
+admin | POST                 | /api/admin/shortcuts | admin | writes | same origin | admin.shortcuts_make | -
+admin | GET                  | /api/admin/shortcuts/<token>/qr.png | admin | reads | - | admin.shortcuts_qr | -
 admin | POST                 | /api/admin/shutdown | machine | writes | same origin | admin.shutdown | -
 admin | GET                  | /api/admin/space | admin | reads | - | admin.space_report | -
 admin | GET                  | /api/admin/storage-report | admin | reads | - | admin.storage_report | -
@@ -344,6 +348,8 @@ admin | POST                 | /api/cloud/start | admin | writes | same origin |
 admin | GET                  | /api/cloud/status | admin | reads | - | cloud.status | -
 admin | GET                  | /api/copies | admin | reads | - | cloud.copies_summary | -
 admin | GET                  | /api/copies/single | admin | reads | - | cloud.copies_single | -
+admin | GET                  | /api/cutout/<int:asset_id> | guest | reads | - | api.cutout | -
+home  | GET                  | /api/cutout/<int:asset_id> | guest | reads | - | api.cutout | -
 admin | POST                 | /api/delete | admin | writes | same origin | api.delete_items | -
 home  | POST                 | /api/delete | admin | writes | same origin | api.delete_items | -
 admin | GET                  | /api/devices | admin | reads | - | api_admin.devices_list | -
@@ -615,6 +621,8 @@ admin | POST                 | /api/shares | family | writes | same origin | api
 home  | POST                 | /api/shares | family | writes | same origin | api.create_share | -
 admin | DELETE               | /api/shares/<token> | family | writes | same origin | api.delete_share | -
 home  | DELETE               | /api/shares/<token> | family | writes | same origin | api.delete_share | -
+admin | GET                  | /api/shortcuts/<token>/ | link | reads | - | admin.shortcuts_page | -
+admin | GET                  | /api/shortcuts/<token>/<name> | link | reads | - | admin.shortcuts_file | -
 admin | GET                  | /api/similar/<int:asset_id> | guest | reads | - | api.similar | -
 home  | GET                  | /api/similar/<int:asset_id> | guest | reads | - | api.similar | -
 admin | GET                  | /api/smart-albums | family | reads | - | api.smart_albums | smart

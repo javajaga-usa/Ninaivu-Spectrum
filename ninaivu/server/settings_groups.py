@@ -42,7 +42,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "xmp_sidecars", "house_name",
     ),
     said("People"): (
-        "open_browsing", "lock_after_minutes", "nsfw_filter",
+        "open_browsing", "lock_after_minutes", "nsfw_filter", "spotlight",
         "phone_backup_trusted", "phone_upload_max_gb", "upload_quota_gb", "lock_roots",
         "first_day_done",
         "home_lat", "home_lon", "home_radius_m", "strip_location",

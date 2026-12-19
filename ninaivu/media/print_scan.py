@@ -229,8 +229,10 @@ def find_prints(img: Image.Image) -> list[Found]:
     width, height = img.size
     whole = Found(((0.0, 0.0), (float(width), 0.0), (float(width), float(height)),
                    (0.0, float(height))), whole=True)
-    if cv2 is None or width < 32 or height < 32:
+    if width < 32 or height < 32:
         return [whole]
+    if cv2 is None:
+        return _vision_prints(img) or [whole]
     scale = min(1.0, DETECT_EDGE / max(width, height))
     small = img.convert("L")
     if scale < 1.0:
@@ -267,7 +269,7 @@ def find_prints(img: Image.Image) -> list[Found]:
         if len(kept) >= MAX_PRINTS:
             break
     if not kept:
-        return [whole]
+        return _vision_prints(img) or [whole]
 
     band = gray.shape[0] / 6.0
 
@@ -278,6 +280,37 @@ def find_prints(img: Image.Image) -> list[Found]:
     kept.sort(key=reading_order)
     return [Found(tuple((float(x / scale), float(y / scale)) for x, y in _inset(quad)))
             for quad in kept]
+
+
+def _vision_prints(img: Image.Image) -> list[Found]:
+    """The prints Apple's Vision finds, for a photograph the outline finder
+    could not read (a print on a pale table, glare, a curled corner): its
+    rectangle detector is trained on exactly that. Empty when Vision is not
+    here or finds nothing print-shaped."""
+    from ..runtime import apple                                   # noqa: PLC0415
+    if not apple.can("rectangles"):
+        return []
+    import io                                                     # noqa: PLC0415
+    small = img.convert("RGB")
+    scale = min(1.0, 2048 / max(small.size))
+    if scale < 1.0:
+        small = small.resize((round(small.width * scale), round(small.height * scale)),
+                             Image.Resampling.BILINEAR)
+    buffer = io.BytesIO()
+    small.save(buffer, "JPEG", quality=90)
+    found = apple.rectangles(buffer.getvalue()) or []
+    width, height = img.size
+    out: list[Found] = []
+    for corners in found[:MAX_PRINTS]:
+        quad = tuple((min(float(width), max(0.0, x / scale)),
+                      min(float(height), max(0.0, y / scale))) for x, y in corners)
+        xs, ys = [x for x, _ in quad], [y for _, y in quad]
+        area = (max(xs) - min(xs)) * (max(ys) - min(ys)) / float(width * height)
+        if MIN_AREA <= area <= MAX_AREA:
+            out.append(Found(quad))
+    out.sort(key=lambda f: (int(sum(y for _, y in f.quad) / 4 // (height / 6.0)),
+                            sum(x for x, _ in f.quad) / 4))
+    return out
 
 
 #: Pixels (at the detection size) each corner is pulled in by. An outline

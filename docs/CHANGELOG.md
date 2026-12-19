@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **"More like this" and duplicates by Vision's picture fingerprint.** Each photograph's Vision feature print is kept (`picture_prints`); "Find similar photos" ranks by it, and two shots of the same day that sit close on it (cosine 0.97 or more) join the duplicate groups the picture hash made. The hash's groups are never split.
+- **Each person's clearest face.** A face's quality folds in Apple's face capture quality (lighting, expression, eyes, pose), so the portrait on People and in the sidebar is their best face; a person with only soft photographs says so.
+- **Photographs in Spotlight.** After each scan, the photographs everybody may see go into the Mac's Spotlight with their description, tags, text and place, through the app's own `--spotlight` mode; hidden, private and explicit ones are taken out, and the new `spotlight` switch clears it all.
+- **Cut out the people.** The viewer's Cut out button (C) lifts the people onto transparency with Vision and saves them as a sticker (`/api/cutout`).
+- **Smaller playback copies.** A browser that plays HEVC is given an HEVC copy made on the media engine (`hevc_videotoolbox`, about half the size); every other browser gets H.264 as before.
+- **Old prints found by Vision.** Scanning old prints asks Vision's rectangle finder when the outline finder sees no print.
+- **Apple's speech.** Voice stories and spoken searches are written down by macOS's own on-device transcriber when the Mac has it, with no model to download; words an older model wrote are written down again.
+- **Apple Photos comes in with its albums and favourites.** The console's Library page copies the Apple Photos library into an `Apple Photos` folder through the app (`--photos-import`, which asks macOS for the Photos permission once), and the next scan makes the albums, marks the favourites and keeps the items Photos hides to administrators. Running it again copies only what is new.
+- **Siri & Shortcuts on the console.** One button makes the four Shortcuts and shows a QR code (drawn by Core Image) that opens them on the phone, for fifteen minutes and from the home network only.
+- **The duplicates review says why.** The best shot of a group is marked with the reason it won: a favourite, starred, eyes open, sharper, more detail or the fuller copy.
+- **Search suggests people and places** as you type, beside the things Vision saw, folders and cameras.
+- **Vision runs in parallel.** Up to four helper processes answer the scan's threads at once: on 100 photographs of the real library, labels, fingerprint and text took 4.5 s instead of 16.7 s.
+
 - **Siri knows Ninaivu on the Mac.** The app's App Intents now come with Siri phrases that all say the app's name: "Ninaivu memories", "Back up Ninaivu", "Ask Ninaivu" and others. `build.sh` gathers the intents' constant values and, when Xcode is installed, runs its App Intents metadata tool, so Siri and Shortcuts list them with no setting up. The phone Shortcuts are named for Ninaivu too.
 - **Siri Shortcuts for an iPhone, an iPad or another Mac.** `ninaivu shortcuts` writes four signed Shortcuts: *Ninaivu memories* and *Search Ninaivu* open the family app on this day in past years or on a search (the family app follows `?q=` and `#memories`), and *Ninaivu backup* and *Ask Ninaivu* talk to the console with a Shortcut key. Only the key's SHA-256 is kept, in the state folder; it counts only from the home network or Tailscale, never through a proxy, and making the Shortcuts again turns the old key away.
 - **Films are encoded by the Mac's media engine** (`h264_videotoolbox`) before the software encoder, leaving the cores to draw the frames.

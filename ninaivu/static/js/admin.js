@@ -14,6 +14,7 @@ import {
   SCAN_COUNTS, timeLeft,
 } from './api.js';
 import { onUnreachable } from './http.js';
+import { initMacTools } from './mac-tools.js';
 import { renderActivity, subscribeActivity } from './activity.js';
 import { ArchivePanel } from './archive.js';
 import { enterPressesTheButton } from './enter-key.js';
@@ -563,6 +564,7 @@ function wireChrome() {
   $$('#change-root').onclick = () => openFolderPicker();
   $$('#rescan-btn').onclick = () => runScan(false);
   $$('#full-rescan-btn').onclick = () => runScan(true);
+  initMacTools();
   // The command bar opens Health and presses these at once, so they are wired
   // here, before the page's module has come, and hand over to it.
   $$('#backup-now').onclick = () => openPage('health').then((page) => page?.backupNow());

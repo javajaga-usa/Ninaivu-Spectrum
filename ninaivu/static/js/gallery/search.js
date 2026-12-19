@@ -111,6 +111,8 @@ export function wireSearch() {
 // What each suggestion is, in the reader's language; the server sends the
 // English word for its kind.
 const SUGGESTION_KINDS = {
+  person: () => i18n.t('Person'),
+  place: () => i18n.t('Place'),
   concept: () => i18n.t('Thing'),
   tag: () => i18n.t('Tag'),
   folder: () => i18n.t('Folder'),
@@ -161,7 +163,11 @@ async function updateSuggestions(value) {
     li.onclick = () => {
       clearTimeout(searchTimer);
       dismissSuggestions();
-      if (entry.type === 'tag') {
+      if (entry.type === 'person' && entry.id) {
+        $('#search').value = '';
+        state.filters.q = '';
+        state.filters.person = Number(entry.id);
+      } else if (entry.type === 'tag') {
         $('#search').value = '';
         state.filters.q = '';
         state.filters.tag = entry.value;

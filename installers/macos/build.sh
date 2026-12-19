@@ -235,6 +235,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>NSDesktopFolderUsageDescription</key><string>Ninaivu shows the family the photographs and videos in the library folders you choose.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>Ninaivu shows the family the photographs and videos in the library folders you choose.</string>
   <key>NSRemovableVolumesUsageDescription</key><string>Ninaivu shows the family the photographs and videos on the drive that holds your library.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Ninaivu copies the photographs and videos in your Apple Photos library into the family library, with their albums and favourites, when you ask it to.</string>
   <key>NSNetworkVolumesUsageDescription</key><string>Ninaivu shows the family the photographs and videos in a library kept on a network drive.</string>
 </dict></plist>
 PLIST

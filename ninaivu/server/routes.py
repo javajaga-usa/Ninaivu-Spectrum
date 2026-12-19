@@ -97,6 +97,7 @@ OPEN: dict[str, tuple[str, str]] = {
     "api.timeline": ("guest", GATE),
     "api.suggest": ("guest", GATE),
     "api.similar": ("guest", GATE),
+    "api.cutout": ("guest", GATE),
     "api.occasions": ("guest", GATE),
     "api.discover": ("guest", GATE),
     "api.memories_on_this_day": ("guest", GATE),
@@ -150,6 +151,9 @@ OPEN: dict[str, tuple[str, str]] = {
     "admin.intents_backup": ("machine", "the run file's token; 404 without it"),
     "admin.intents_day": ("machine", "the run file's token; 404 without it"),
     "admin.intents_ask": ("machine", "the run file's token; 404 without it"),
+    # The Shortcuts the console just made, fetched on the phone by QR code.
+    "admin.shortcuts_page": ("link", "a 15-minute random name, home network only"),
+    "admin.shortcuts_file": ("link", "a 15-minute random name, home network only"),
 }
 
 #: Blueprints whose every route is guarded by the blueprint itself.

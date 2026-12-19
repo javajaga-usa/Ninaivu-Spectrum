@@ -3342,3 +3342,5 @@ from . import tv_album_api  # noqa: E402,F401
 # What Siri and Shortcuts ask, through the App Intents in the app's own
 # executable (installers/macos/ninaivu_intents.swift).
 from . import intents_api  # noqa: E402,F401
+from . import apple_photos_api  # noqa: E402,F401
+from . import shortcuts_api  # noqa: E402,F401

@@ -199,6 +199,7 @@ def _describe(members: list[dict[str, Any]]) -> dict[str, Any]:
         "group": f"g{int(members[0]['id'])}",
         "kind": "exact" if exact else "near",
         "best": best,
+        "reason": db.best_reason(members, best),
         "count": len(members),
         "wasted": sum(int(m.get("size") or 0) for m in members) - int(best_row.get("size") or 0),
         "items": shown[:GROUP_CAP],

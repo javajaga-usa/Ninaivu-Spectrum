@@ -790,6 +790,9 @@ class Config:
     #: Flag adult content as explicit: admins only, reviewed on the console's
     #: Folders screen. Screenshots and documents are hidden, never explicit.
     nsfw_filter: bool = setting(True, env="NINAIVU_NSFW_FILTER")
+    #: Put the photographs everybody may see into the Mac's Spotlight, so
+    #: ⌘-Space finds them by what is in them. Off takes them all out again.
+    spotlight: bool = setting(True, env="NINAIVU_SPOTLIGHT")
     #: How sure the screen must be before a photograph is held back as explicit (0–1).
     nsfw_threshold: float = 0.6
     #: How much a picture must look like people in only their underwear before

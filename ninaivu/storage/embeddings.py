@@ -306,3 +306,52 @@ def load_embeddings(conn: sqlite3.Connection,
     return ([r["asset_id"] for r in rows],
             [r["vector"] for r in rows],
             int(rows[0]["dim"]))
+
+
+# ---------------------------------------------------------------------------
+# Picture fingerprints (Vision's), for "more like this" and near-duplicates
+# ---------------------------------------------------------------------------
+
+_PRINT_CACHE: dict[str, Any] = {"key": None, "ids": [], "buffer": b"", "dim": 0, "index": {}}
+_print_lock = threading.Lock()
+
+
+def store_print(conn: sqlite3.Connection, asset_id: int, vector: bytes) -> None:
+    """Keep a photograph's fingerprint (float32, of unit length)."""
+    with db._write_lock:
+        if not db.ai_may_read(conn, asset_id):
+            return
+        conn.execute(
+            "INSERT INTO picture_prints(asset_id, dim, vector) VALUES(?,?,?) "
+            "ON CONFLICT(asset_id) DO UPDATE SET dim=excluded.dim, vector=excluded.vector",
+            (asset_id, len(vector) // 4, vector))
+        conn.commit()
+
+
+def print_of(conn: sqlite3.Connection, asset_id: int) -> bytes | None:
+    row = conn.execute("SELECT vector FROM picture_prints WHERE asset_id=?",
+                       (asset_id,)).fetchone()
+    return bytes(row[0]) if row else None
+
+
+def print_store(conn: sqlite3.Connection
+                ) -> tuple[list[int], bytes, int, dict[int, int]]:
+    """Every fingerprint of the commonest width as one block, as
+    :func:`embedding_store` holds the search vectors: read again only when
+    the row count or the highest id moves."""
+    path = conn.execute("PRAGMA database_list").fetchone()[2] or ""
+    row = conn.execute("SELECT COUNT(*), COALESCE(MAX(asset_id),0), COALESCE(SUM(dim),0) "
+                       "FROM picture_prints").fetchone()
+    key = (path, int(row[0]), int(row[1]), int(row[2]))
+    with _print_lock:
+        cache = _PRINT_CACHE
+        if cache["key"] != key:
+            widths = conn.execute("SELECT dim, COUNT(*) n FROM picture_prints GROUP BY dim "
+                                  "ORDER BY n DESC LIMIT 1").fetchone()
+            dim = int(widths[0]) if widths else 0
+            rows = conn.execute("SELECT asset_id, vector FROM picture_prints WHERE dim=? "
+                                "ORDER BY asset_id", (dim,)).fetchall() if dim else []
+            ids = [int(r[0]) for r in rows]
+            cache.update(key=key, ids=ids, buffer=b"".join(bytes(r[1]) for r in rows),
+                         dim=dim, index={asset_id: i for i, asset_id in enumerate(ids)})
+        return cache["ids"], cache["buffer"], cache["dim"], cache["index"]

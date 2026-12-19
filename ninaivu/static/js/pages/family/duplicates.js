@@ -160,7 +160,10 @@ function renderGroup() {
       ? `/api/preview/${item.id}` : thumbUrl(item.id, 640, item.thumb_v);
     frame.append(img);
     const badges = el('div', 'dup-badges');
-    if (item.id === group.best) badges.append(el('span', 'dup-badge', i18n.t('Best')));
+    if (item.id === group.best) {
+      badges.append(el('span', 'dup-badge', group.reason
+        ? `${i18n.t('Best')} · ${group.reason}` : i18n.t('Best')));
+    }
     if (group.kind !== 'exact' && item.same_bytes && item.id !== group.best) {
       badges.append(el('span', 'dup-badge soft', i18n.t('Same bytes as best')));
     }

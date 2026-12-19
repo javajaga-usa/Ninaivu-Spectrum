@@ -725,8 +725,9 @@ class FaceEngine:
                 landmarks=landmarks,
                 det_score=score,
                 sharpness=sharpness,
-                quality=face_quality(min(w, h), score, sharpness,
-                                     det_min=self.min_det_score),
+                quality=apple_face_quality(
+                    face_quality(min(w, h), score, sharpness, det_min=self.min_det_score),
+                    row.get("capture_quality")),
                 embedding=vector,
                 crop=crop,
             ))
@@ -830,6 +831,21 @@ def face_quality(size_px: float, det_score: float, sharpness: float,
     score = min(1.0, max(0.0, (det_score - det_min) / max(1e-6, 1.0 - det_min)))
     sharp = min(1.0, max(0.0, (sharpness - MIN_SHARPNESS) / 120.0))
     return round(0.45 * size + 0.30 * score + 0.25 * sharp, 4)
+
+
+def apple_face_quality(own: float, capture: Any) -> float:
+    """*own* (size, confidence and sharpness) with Apple's face capture
+    quality folded in when Vision gave one. Vision's score also weighs
+    lighting, expression, eyes open and how square to the camera the face
+    is, which the numbers above cannot see; it decides which face is a
+    person's portrait. Without it, *own* stands."""
+    try:
+        value = float(capture)
+    except (TypeError, ValueError):
+        return own
+    if not 0.0 <= value <= 1.0:
+        return own
+    return round(0.4 * own + 0.6 * value, 4)
 
 
 def pil_to_bgr(img):

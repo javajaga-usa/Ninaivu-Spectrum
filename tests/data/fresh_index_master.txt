@@ -149,7 +149,12 @@ table | embeddings | embeddings | 10 | CREATE TABLE embeddings (
     dim      INTEGER NOT NULL,
     vector   BLOB NOT NULL
 )
-table | occasions | occasions | 11 | CREATE TABLE occasions (
+table | picture_prints | picture_prints | 11 | CREATE TABLE picture_prints (
+    asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+    dim      INTEGER NOT NULL,
+    vector   BLOB NOT NULL
+)
+table | occasions | occasions | 12 | CREATE TABLE occasions (
     id         INTEGER PRIMARY KEY,
     root       TEXT NOT NULL,
     key        TEXT NOT NULL,
@@ -161,8 +166,8 @@ table | occasions | occasions | 11 | CREATE TABLE occasions (
     count      INTEGER NOT NULL DEFAULT 0,
     UNIQUE(root, key)
 )
-index | sqlite_autoindex_occasions_1 | occasions | 12 | None
-table | albums | albums | 13 | CREATE TABLE albums (
+index | sqlite_autoindex_occasions_1 | occasions | 13 | None
+table | albums | albums | 14 | CREATE TABLE albums (
     id         INTEGER PRIMARY KEY,
     name       TEXT NOT NULL UNIQUE,
     created_at REAL NOT NULL,
@@ -171,8 +176,8 @@ table | albums | albums | 13 | CREATE TABLE albums (
     -- treated as everyone's, so upgrading does not orphan existing albums.
     created_by INTEGER
 )
-index | sqlite_autoindex_albums_1 | albums | 14 | None
-table | mugil_let_go | mugil_let_go | 16 | CREATE TABLE mugil_let_go (
+index | sqlite_autoindex_albums_1 | albums | 15 | None
+table | mugil_let_go | mugil_let_go | 18 | CREATE TABLE mugil_let_go (
     root      TEXT NOT NULL,
     rel_path  TEXT NOT NULL,
     size      INTEGER NOT NULL,
@@ -182,15 +187,15 @@ table | mugil_let_go | mugil_let_go | 16 | CREATE TABLE mugil_let_go (
     let_go_at REAL NOT NULL,
     PRIMARY KEY (root, rel_path)
 )
-index | sqlite_autoindex_mugil_let_go_1 | mugil_let_go | 17 | None
-table | album_items | album_items | 19 | CREATE TABLE album_items (
+index | sqlite_autoindex_mugil_let_go_1 | mugil_let_go | 19 | None
+table | album_items | album_items | 20 | CREATE TABLE album_items (
     album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
     asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     added_at REAL NOT NULL,
     PRIMARY KEY (album_id, asset_id)
 )
-index | sqlite_autoindex_album_items_1 | album_items | 20 | None
-table | visibility_batches | visibility_batches | 21 | CREATE TABLE visibility_batches (
+index | sqlite_autoindex_album_items_1 | album_items | 21 | None
+table | visibility_batches | visibility_batches | 22 | CREATE TABLE visibility_batches (
     id          INTEGER PRIMARY KEY,
     created_at  REAL NOT NULL,
     created_by  INTEGER,
@@ -204,15 +209,15 @@ table | visibility_batches | visibility_batches | 21 | CREATE TABLE visibility_b
     prior_rule  INTEGER,                      -- …and what was it
     undone_at   REAL
 )
-table | visibility_undo | visibility_undo | 22 | CREATE TABLE visibility_undo (
+table | visibility_undo | visibility_undo | 23 | CREATE TABLE visibility_undo (
     batch_id   INTEGER NOT NULL REFERENCES visibility_batches(id) ON DELETE CASCADE,
     asset_id   INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     visibility INTEGER NOT NULL,
     vis_source TEXT NOT NULL,
     PRIMARY KEY (batch_id, asset_id)
 )
-index | sqlite_autoindex_visibility_undo_1 | visibility_undo | 23 | None
-table | recycled | recycled | 24 | CREATE TABLE recycled (
+index | sqlite_autoindex_visibility_undo_1 | visibility_undo | 24 | None
+table | recycled | recycled | 25 | CREATE TABLE recycled (
     id          INTEGER PRIMARY KEY,
     asset_id    INTEGER,
     root        TEXT NOT NULL,
@@ -225,15 +230,15 @@ table | recycled | recycled | 24 | CREATE TABLE recycled (
     deleted_by  INTEGER,
     restored_at REAL
 , metadata TEXT)
-table | erased | erased | 25 | CREATE TABLE erased (
+table | erased | erased | 26 | CREATE TABLE erased (
     root      TEXT NOT NULL,
     rel_path  TEXT NOT NULL,
     size      INTEGER NOT NULL DEFAULT 0,
     erased_at REAL NOT NULL,
     PRIMARY KEY (root, rel_path, size)
 )
-index | sqlite_autoindex_erased_1 | erased | 26 | None
-table | scan_runs | scan_runs | 27 | CREATE TABLE scan_runs (
+index | sqlite_autoindex_erased_1 | erased | 27 | None
+table | scan_runs | scan_runs | 28 | CREATE TABLE scan_runs (
     id         INTEGER PRIMARY KEY,
     root       TEXT NOT NULL,
     started_at REAL NOT NULL,
@@ -246,7 +251,7 @@ table | scan_runs | scan_runs | 27 | CREATE TABLE scan_runs (
     errors     INTEGER NOT NULL DEFAULT 0,
     status     TEXT NOT NULL DEFAULT 'running'
 )
-table | shares | shares | 28 | CREATE TABLE shares (
+table | shares | shares | 29 | CREATE TABLE shares (
     id          INTEGER PRIMARY KEY,
     token       TEXT NOT NULL UNIQUE,
     scope       TEXT NOT NULL DEFAULT 'album', -- 'album' | 'asset'
@@ -257,8 +262,8 @@ table | shares | shares | 28 | CREATE TABLE shares (
     password    TEXT,
     view_count  INTEGER NOT NULL DEFAULT 0
 )
-index | sqlite_autoindex_shares_1 | shares | 29 | None
-table | bitrot_records | bitrot_records | 30 | CREATE TABLE bitrot_records (
+index | sqlite_autoindex_shares_1 | shares | 30 | None
+table | bitrot_records | bitrot_records | 31 | CREATE TABLE bitrot_records (
     id            INTEGER PRIMARY KEY,
     asset_id      INTEGER REFERENCES assets(id) ON DELETE CASCADE,
     root          TEXT NOT NULL,
@@ -280,7 +285,7 @@ table | bitrot_records | bitrot_records | 30 | CREATE TABLE bitrot_records (
     file_size     INTEGER,
     checked_at    REAL NOT NULL
 )
-table | people_clusters | people_clusters | 32 | CREATE TABLE people_clusters (
+table | people_clusters | people_clusters | 33 | CREATE TABLE people_clusters (
     id              INTEGER PRIMARY KEY,
     name            TEXT NOT NULL,
     avatar_asset_id INTEGER REFERENCES assets(id) ON DELETE SET NULL,
@@ -294,7 +299,7 @@ table | people_clusters | people_clusters | 32 | CREATE TABLE people_clusters (
     cover_face_id   INTEGER,
     updated_at      REAL NOT NULL DEFAULT 0
 )
-table | faces | faces | 33 | CREATE TABLE faces (
+table | faces | faces | 34 | CREATE TABLE faces (
     id          INTEGER PRIMARY KEY,
     asset_id    INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     person_id   INTEGER REFERENCES people_clusters(id) ON DELETE SET NULL,
@@ -317,14 +322,14 @@ table | faces | faces | 33 | CREATE TABLE faces (
     model       TEXT NOT NULL DEFAULT '',
     created_at  REAL NOT NULL DEFAULT 0
 )
-table | face_rejections | face_rejections | 34 | CREATE TABLE face_rejections (
+table | face_rejections | face_rejections | 35 | CREATE TABLE face_rejections (
     face_id    INTEGER NOT NULL REFERENCES faces(id) ON DELETE CASCADE,
     person_id  INTEGER NOT NULL REFERENCES people_clusters(id) ON DELETE CASCADE,
     created_at REAL NOT NULL DEFAULT 0,
     PRIMARY KEY (face_id, person_id)
 )
-index | sqlite_autoindex_face_rejections_1 | face_rejections | 35 | None
-table | faces_ignored | faces_ignored | 36 | CREATE TABLE faces_ignored (
+index | sqlite_autoindex_face_rejections_1 | face_rejections | 36 | None
+table | faces_ignored | faces_ignored | 37 | CREATE TABLE faces_ignored (
     face_id    INTEGER PRIMARY KEY REFERENCES faces(id) ON DELETE CASCADE,
     created_at REAL NOT NULL DEFAULT 0
 )
@@ -334,7 +339,7 @@ WHEN OLD.id >= COALESCE((SELECT CAST(value AS INTEGER) FROM meta
 BEGIN
     INSERT OR REPLACE INTO meta(key, value) VALUES ('assets_high_water', OLD.id);
 END
-table | faces_not_carried | faces_not_carried | 37 | CREATE TABLE faces_not_carried (
+table | faces_not_carried | faces_not_carried | 38 | CREATE TABLE faces_not_carried (
     id         INTEGER PRIMARY KEY,
     asset_id   INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     person_id  INTEGER NOT NULL REFERENCES people_clusters(id) ON DELETE CASCADE,
@@ -342,7 +347,7 @@ table | faces_not_carried | faces_not_carried | 37 | CREATE TABLE faces_not_carr
     model      TEXT NOT NULL DEFAULT '',
     created_at REAL NOT NULL DEFAULT 0
 )
-table | content_fingerprints | content_fingerprints | 38 | CREATE TABLE content_fingerprints (
+table | content_fingerprints | content_fingerprints | 39 | CREATE TABLE content_fingerprints (
     asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     algo     TEXT NOT NULL,
     digest   TEXT NOT NULL,
@@ -358,7 +363,7 @@ table | smart_albums | smart_albums | 9 | CREATE TABLE smart_albums (
     created_by  INTEGER,
     created_at  REAL NOT NULL
 )
-table | ask_questions | ask_questions | 41 | CREATE TABLE ask_questions (
+table | ask_questions | ask_questions | 42 | CREATE TABLE ask_questions (
     id          INTEGER PRIMARY KEY,
     token       TEXT NOT NULL UNIQUE,
     -- A profile id, without a foreign key: the index is also opened where
@@ -371,16 +376,16 @@ table | ask_questions | ask_questions | 41 | CREATE TABLE ask_questions (
     show_photo  INTEGER NOT NULL DEFAULT 0,
     revoked_at  REAL
 )
-index | sqlite_autoindex_ask_questions_1 | ask_questions | 42 | None
-table | ask_faces | ask_faces | 43 | CREATE TABLE ask_faces (
+index | sqlite_autoindex_ask_questions_1 | ask_questions | 43 | None
+table | ask_faces | ask_faces | 44 | CREATE TABLE ask_faces (
     question_id      INTEGER NOT NULL REFERENCES ask_questions(id) ON DELETE CASCADE,
     position         INTEGER NOT NULL,
     face_id          INTEGER NOT NULL REFERENCES faces(id) ON DELETE CASCADE,
     asked_visibility INTEGER NOT NULL,
     PRIMARY KEY (question_id, position)
 )
-index | sqlite_autoindex_ask_faces_1 | ask_faces | 44 | None
-table | ask_answers | ask_answers | 45 | CREATE TABLE ask_answers (
+index | sqlite_autoindex_ask_faces_1 | ask_faces | 45 | None
+table | ask_answers | ask_answers | 46 | CREATE TABLE ask_answers (
     id          INTEGER PRIMARY KEY,
     question_id INTEGER NOT NULL REFERENCES ask_questions(id) ON DELETE CASCADE,
     face_id     INTEGER NOT NULL REFERENCES faces(id) ON DELETE CASCADE,
@@ -397,9 +402,9 @@ table | ask_answers | ask_answers | 45 | CREATE TABLE ask_answers (
     reviewed_by INTEGER,
     reviewed_at REAL
 )
-index | idx_ask_answers_status | ask_answers | 46 | CREATE INDEX idx_ask_answers_status ON ask_answers(status, question_id)
-index | idx_ask_faces_face | ask_faces | 47 | CREATE INDEX idx_ask_faces_face ON ask_faces(face_id)
-table | person_relations | person_relations | 48 | CREATE TABLE person_relations (
+index | idx_ask_answers_status | ask_answers | 47 | CREATE INDEX idx_ask_answers_status ON ask_answers(status, question_id)
+index | idx_ask_faces_face | ask_faces | 48 | CREATE INDEX idx_ask_faces_face ON ask_faces(face_id)
+table | person_relations | person_relations | 49 | CREATE TABLE person_relations (
     id          INTEGER PRIMARY KEY,
     person_a    INTEGER NOT NULL REFERENCES people_clusters(id) ON DELETE CASCADE,
     person_b    INTEGER NOT NULL REFERENCES people_clusters(id) ON DELETE CASCADE,
@@ -409,9 +414,9 @@ table | person_relations | person_relations | 48 | CREATE TABLE person_relations
     CHECK (person_a <> person_b),
     UNIQUE (person_a, person_b, kind)
 )
-index | sqlite_autoindex_person_relations_1 | person_relations | 49 | None
-index | idx_person_relations_b | person_relations | 50 | CREATE INDEX idx_person_relations_b ON person_relations(person_b)
-table | photo_books | photo_books | 51 | CREATE TABLE photo_books (
+index | sqlite_autoindex_person_relations_1 | person_relations | 50 | None
+index | idx_person_relations_b | person_relations | 51 | CREATE INDEX idx_person_relations_b ON person_relations(person_b)
+table | photo_books | photo_books | 52 | CREATE TABLE photo_books (
     id           INTEGER PRIMARY KEY,
     owner_id     INTEGER NOT NULL,
     title        TEXT NOT NULL DEFAULT '',
@@ -431,8 +436,8 @@ table | photo_books | photo_books | 51 | CREATE TABLE photo_books (
     created_at   REAL NOT NULL,
     finished_at  REAL
 )
-index | idx_photo_books_owner | photo_books | 53 | CREATE INDEX idx_photo_books_owner ON photo_books(owner_id, created_at DESC)
-table | handover_plan | handover_plan | 54 | CREATE TABLE handover_plan (
+index | idx_photo_books_owner | photo_books | 54 | CREATE INDEX idx_photo_books_owner ON photo_books(owner_id, created_at DESC)
+table | handover_plan | handover_plan | 55 | CREATE TABLE handover_plan (
     id            INTEGER PRIMARY KEY CHECK (id = 1),
     plan          TEXT NOT NULL DEFAULT '{}',
     wait_days     INTEGER NOT NULL DEFAULT 7,
@@ -443,7 +448,7 @@ table | handover_plan | handover_plan | 54 | CREATE TABLE handover_plan (
     code_made_at  REAL NOT NULL DEFAULT 0,
     code_made_by  INTEGER
 )
-table | handover_claims | handover_claims | 55 | CREATE TABLE handover_claims (
+table | handover_claims | handover_claims | 56 | CREATE TABLE handover_claims (
     id            INTEGER PRIMARY KEY,
     user_id       INTEGER NOT NULL,
     requested_at  REAL NOT NULL,
@@ -452,8 +457,8 @@ table | handover_claims | handover_claims | 55 | CREATE TABLE handover_claims (
     ended_at      REAL NOT NULL DEFAULT 0,
     ended_by      INTEGER
 )
-index | idx_handover_claims_state | handover_claims | 56 | CREATE INDEX idx_handover_claims_state ON handover_claims(state, due_at)
-table | stories | stories | 57 | CREATE TABLE stories (
+index | idx_handover_claims_state | handover_claims | 57 | CREATE INDEX idx_handover_claims_state ON handover_claims(state, due_at)
+table | stories | stories | 58 | CREATE TABLE stories (
     id          INTEGER PRIMARY KEY,
     asset_id    INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     file        TEXT NOT NULL,
@@ -465,15 +470,15 @@ table | stories | stories | 57 | CREATE TABLE stories (
     created_by  INTEGER,
     created_at  REAL NOT NULL
 )
-index | idx_stories_asset | stories | 58 | CREATE INDEX idx_stories_asset ON stories(asset_id)
-table | stories_gone | stories_gone | 59 | CREATE TABLE stories_gone (
+index | idx_stories_asset | stories | 59 | CREATE INDEX idx_stories_asset ON stories(asset_id)
+table | stories_gone | stories_gone | 60 | CREATE TABLE stories_gone (
     file     TEXT PRIMARY KEY,
     gone_at  REAL NOT NULL
 )
-index | sqlite_autoindex_stories_gone_1 | stories_gone | 60 | None
+index | sqlite_autoindex_stories_gone_1 | stories_gone | 61 | None
 trigger | stories_follow_asset | assets | 0 | CREATE TRIGGER stories_follow_asset AFTER DELETE ON assets
 BEGIN DELETE FROM stories WHERE asset_id = OLD.id; END
-table | stories_left | stories_left | 61 | CREATE TABLE stories_left (
+table | stories_left | stories_left | 62 | CREATE TABLE stories_left (
     file        TEXT PRIMARY KEY,
     root        TEXT NOT NULL DEFAULT '',
     rel_path    TEXT NOT NULL DEFAULT '',
@@ -481,7 +486,7 @@ table | stories_left | stories_left | 61 | CREATE TABLE stories_left (
     text        TEXT NOT NULL DEFAULT '',
     created_at  REAL
 )
-index | sqlite_autoindex_stories_left_1 | stories_left | 62 | None
+index | sqlite_autoindex_stories_left_1 | stories_left | 63 | None
 trigger | stories_note_asset | assets | 0 | CREATE TRIGGER stories_note_asset BEFORE DELETE ON assets
 BEGIN
     INSERT OR REPLACE INTO stories_left(file, root, rel_path, speaker, text, created_at)
@@ -493,7 +498,7 @@ BEGIN
     INSERT OR IGNORE INTO stories_gone(file, gone_at)
     VALUES (OLD.file, CAST(strftime('%s', 'now') AS REAL));
 END
-table | story_words | story_words | 63 | CREATE TABLE story_words (
+table | story_words | story_words | 64 | CREATE TABLE story_words (
     story_id   INTEGER PRIMARY KEY REFERENCES stories(id) ON DELETE CASCADE,
     language   TEXT NOT NULL DEFAULT '',
     words      TEXT NOT NULL DEFAULT '',
@@ -508,7 +513,7 @@ table | story_words | story_words | 63 | CREATE TABLE story_words (
 )
 trigger | story_words_follow_story | stories | 0 | CREATE TRIGGER story_words_follow_story AFTER DELETE ON stories
 BEGIN DELETE FROM story_words WHERE story_id = OLD.id; END
-table | capsules | capsules | 65 | CREATE TABLE capsules (
+table | capsules | capsules | 66 | CREATE TABLE capsules (
     id          INTEGER PRIMARY KEY,
     title       TEXT NOT NULL DEFAULT '',
     letter      TEXT NOT NULL DEFAULT '',
@@ -524,19 +529,19 @@ table | capsules | capsules | 65 | CREATE TABLE capsules (
     -- them). Until then the family app says it is waiting to be opened.
     opened_at   REAL
 )
-index | idx_capsules_for | capsules | 66 | CREATE INDEX idx_capsules_for ON capsules(for_user, opens_on)
-table | capsule_items | capsule_items | 67 | CREATE TABLE capsule_items (
+index | idx_capsules_for | capsules | 67 | CREATE INDEX idx_capsules_for ON capsules(for_user, opens_on)
+table | capsule_items | capsule_items | 68 | CREATE TABLE capsule_items (
     capsule_id  INTEGER NOT NULL REFERENCES capsules(id) ON DELETE CASCADE,
     asset_id    INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     position    INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (capsule_id, asset_id)
 )
-index | sqlite_autoindex_capsule_items_1 | capsule_items | 68 | None
+index | sqlite_autoindex_capsule_items_1 | capsule_items | 69 | None
 trigger | capsule_items_go_with_capsule | capsules | 0 | CREATE TRIGGER capsule_items_go_with_capsule AFTER DELETE ON capsules
 BEGIN DELETE FROM capsule_items WHERE capsule_id = OLD.id; END
 trigger | capsule_items_go_with_asset | assets | 0 | CREATE TRIGGER capsule_items_go_with_asset AFTER DELETE ON assets
 BEGIN DELETE FROM capsule_items WHERE asset_id = OLD.id; END
-table | screening_requests | screening_requests | 69 | CREATE TABLE screening_requests (
+table | screening_requests | screening_requests | 70 | CREATE TABLE screening_requests (
     asset_id   INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     -- A profile id, without a foreign key, as for ask_questions: the index is
     -- also opened where there is no users table. auth.delete_user clears it,
@@ -545,16 +550,16 @@ table | screening_requests | screening_requests | 69 | CREATE TABLE screening_re
     note       TEXT NOT NULL DEFAULT '',
     created_at REAL NOT NULL
 )
-index | idx_screening_asset_user | screening_requests | 70 | CREATE UNIQUE INDEX idx_screening_asset_user
+index | idx_screening_asset_user | screening_requests | 71 | CREATE UNIQUE INDEX idx_screening_asset_user
     ON screening_requests(asset_id, user_id)
-index | idx_screening_created | screening_requests | 71 | CREATE INDEX idx_screening_created
+index | idx_screening_created | screening_requests | 72 | CREATE INDEX idx_screening_created
     ON screening_requests(created_at)
-table | screening_holds | screening_holds | 72 | CREATE TABLE screening_holds (
+table | screening_holds | screening_holds | 73 | CREATE TABLE screening_holds (
     asset_id       INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     was_visibility INTEGER,
     was_source     TEXT
 )
-table | descriptions | descriptions | 73 | CREATE TABLE descriptions (
+table | descriptions | descriptions | 74 | CREATE TABLE descriptions (
     asset_id   INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     text       TEXT NOT NULL DEFAULT '',
     model      TEXT NOT NULL DEFAULT '',
@@ -569,10 +574,10 @@ BEGIN DELETE FROM descriptions WHERE asset_id = OLD.id; END
 table | descriptions_fts | descriptions_fts | 0 | CREATE VIRTUAL TABLE descriptions_fts USING fts5(
     text, content='descriptions', content_rowid='asset_id', tokenize='unicode61'
 )
-table | descriptions_fts_data | descriptions_fts_data | 74 | CREATE TABLE 'descriptions_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
-table | descriptions_fts_idx | descriptions_fts_idx | 76 | CREATE TABLE 'descriptions_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
-table | descriptions_fts_docsize | descriptions_fts_docsize | 77 | CREATE TABLE 'descriptions_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
-table | descriptions_fts_config | descriptions_fts_config | 78 | CREATE TABLE 'descriptions_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
+table | descriptions_fts_data | descriptions_fts_data | 75 | CREATE TABLE 'descriptions_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
+table | descriptions_fts_idx | descriptions_fts_idx | 77 | CREATE TABLE 'descriptions_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
+table | descriptions_fts_docsize | descriptions_fts_docsize | 78 | CREATE TABLE 'descriptions_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
+table | descriptions_fts_config | descriptions_fts_config | 79 | CREATE TABLE 'descriptions_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
 trigger | descriptions_ai | descriptions | 0 | CREATE TRIGGER descriptions_ai AFTER INSERT ON descriptions BEGIN
     INSERT INTO descriptions_fts(rowid, text) VALUES (new.asset_id, new.text);
 END
@@ -585,24 +590,24 @@ trigger | descriptions_au | descriptions | 0 | CREATE TRIGGER descriptions_au AF
     VALUES ('delete', old.asset_id, old.text);
     INSERT INTO descriptions_fts(rowid, text) VALUES (new.asset_id, new.text);
 END
-table | colour_copies | colour_copies | 79 | CREATE TABLE colour_copies (
+table | colour_copies | colour_copies | 80 | CREATE TABLE colour_copies (
     asset_id   INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     source_id  INTEGER NOT NULL,
     version    INTEGER NOT NULL DEFAULT 0,
     made_by    INTEGER,
     made_at    REAL NOT NULL
 )
-index | idx_colour_copies_source | colour_copies | 80 | CREATE INDEX idx_colour_copies_source ON colour_copies(source_id)
+index | idx_colour_copies_source | colour_copies | 81 | CREATE INDEX idx_colour_copies_source ON colour_copies(source_id)
 trigger | colour_copies_follow_asset | assets | 0 | CREATE TRIGGER colour_copies_follow_asset AFTER DELETE ON assets
 BEGIN DELETE FROM colour_copies WHERE asset_id = OLD.id OR source_id = OLD.id; END
-table | video_moments | video_moments | 81 | CREATE TABLE video_moments (
+table | video_moments | video_moments | 82 | CREATE TABLE video_moments (
     asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     at       REAL NOT NULL,
     vector   BLOB NOT NULL,
     PRIMARY KEY (asset_id, at)
 )
-index | sqlite_autoindex_video_moments_1 | video_moments | 82 | None
-table | video_moments_done | video_moments_done | 83 | CREATE TABLE video_moments_done (
+index | sqlite_autoindex_video_moments_1 | video_moments | 83 | None
+table | video_moments_done | video_moments_done | 84 | CREATE TABLE video_moments_done (
     asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     model    TEXT NOT NULL DEFAULT '',
     version  INTEGER NOT NULL DEFAULT 0,
@@ -617,13 +622,13 @@ BEGIN
     DELETE FROM video_moments WHERE asset_id = OLD.id;
     DELETE FROM video_moments_done WHERE asset_id = OLD.id;
 END
-table | person_born | person_born | 84 | CREATE TABLE person_born (
+table | person_born | person_born | 85 | CREATE TABLE person_born (
     person_id  INTEGER PRIMARY KEY REFERENCES people_clusters(id) ON DELETE CASCADE,
     year       INTEGER NOT NULL,
     set_by     INTEGER,            -- a profile id
     set_at     REAL NOT NULL
 )
-table | life_story_words | life_story_words | 85 | CREATE TABLE life_story_words (
+table | life_story_words | life_story_words | 86 | CREATE TABLE life_story_words (
     person_id   INTEGER NOT NULL REFERENCES people_clusters(id) ON DELETE CASCADE,
     language    TEXT NOT NULL,
     facts       TEXT NOT NULL,      -- features.life_story.media.fingerprint
@@ -632,8 +637,8 @@ table | life_story_words | life_story_words | 85 | CREATE TABLE life_story_words
     written_at  REAL NOT NULL,
     PRIMARY KEY (person_id, language, facts)
 )
-index | sqlite_autoindex_life_story_words_1 | life_story_words | 86 | None
-table | letter_words | letter_words | 87 | CREATE TABLE letter_words (
+index | sqlite_autoindex_life_story_words_1 | life_story_words | 87 | None
+table | letter_words | letter_words | 88 | CREATE TABLE letter_words (
     asset_id    INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     words       TEXT NOT NULL,
     language    TEXT NOT NULL DEFAULT 'ta',
@@ -642,7 +647,7 @@ table | letter_words | letter_words | 87 | CREATE TABLE letter_words (
     written_at  REAL NOT NULL,
     reading     TEXT NOT NULL DEFAULT ''         -- {"key", "duration", "segments", "voices"}
 )
-table | stack_choices | stack_choices | 89 | CREATE TABLE stack_choices (
+table | stack_choices | stack_choices | 90 | CREATE TABLE stack_choices (
     key        TEXT PRIMARY KEY,
     -- The photograph somebody put on top, or NULL for the sharpest.
     cover      INTEGER,
@@ -651,7 +656,7 @@ table | stack_choices | stack_choices | 89 | CREATE TABLE stack_choices (
     chosen_by  INTEGER,
     chosen_at  REAL NOT NULL
 )
-index | sqlite_autoindex_stack_choices_1 | stack_choices | 90 | None
+index | sqlite_autoindex_stack_choices_1 | stack_choices | 91 | None
 trigger | stacks_loosen_on_change | assets | 0 | CREATE TRIGGER stacks_loosen_on_change
 AFTER UPDATE OF trashed, visibility, nsfw, private_to, dup_group, root, folder, date_key, kind, live_clip, raw_twin ON assets
 WHEN OLD.stack_key IS NOT NULL AND (OLD.trashed IS NOT NEW.trashed OR OLD.visibility IS NOT NEW.visibility OR OLD.nsfw IS NOT NEW.nsfw OR OLD.private_to IS NOT NEW.private_to OR OLD.dup_group IS NOT NEW.dup_group OR OLD.root IS NOT NEW.root OR OLD.folder IS NOT NEW.folder OR OLD.date_key IS NOT NEW.date_key OR OLD.kind IS NOT NEW.kind OR OLD.live_clip IS NOT NEW.live_clip OR OLD.raw_twin IS NOT NEW.raw_twin)
@@ -659,7 +664,7 @@ BEGIN UPDATE assets SET stacked = 0, stack_count = 0 WHERE stack_key = OLD.stack
 trigger | stacks_loosen_on_delete | assets | 0 | CREATE TRIGGER stacks_loosen_on_delete
 AFTER DELETE ON assets WHEN OLD.stack_key IS NOT NULL
 BEGIN UPDATE assets SET stacked = 0, stack_count = 0 WHERE stack_key = OLD.stack_key; END
-table | library_journal | library_journal | 91 | CREATE TABLE library_journal (
+table | library_journal | library_journal | 92 | CREATE TABLE library_journal (
     seq       INTEGER PRIMARY KEY AUTOINCREMENT,
     at        REAL    NOT NULL,
     kind      TEXT    NOT NULL,
@@ -673,16 +678,16 @@ table | library_journal | library_journal | 91 | CREATE TABLE library_journal (
     digest    TEXT    NOT NULL DEFAULT '',
     visibility INTEGER NOT NULL DEFAULT 0
 )
-table | sqlite_sequence | sqlite_sequence | 92 | CREATE TABLE sqlite_sequence(name,seq)
-index | idx_journal_at | library_journal | 93 | CREATE INDEX idx_journal_at ON library_journal(at)
-index | idx_journal_asset | library_journal | 94 | CREATE INDEX idx_journal_asset ON library_journal(asset_id)
-table | easy_view | easy_view | 95 | CREATE TABLE easy_view (
+table | sqlite_sequence | sqlite_sequence | 93 | CREATE TABLE sqlite_sequence(name,seq)
+index | idx_journal_at | library_journal | 94 | CREATE INDEX idx_journal_at ON library_journal(at)
+index | idx_journal_asset | library_journal | 95 | CREATE INDEX idx_journal_asset ON library_journal(asset_id)
+table | easy_view | easy_view | 96 | CREATE TABLE easy_view (
     user_id  INTEGER PRIMARY KEY,
     on_      INTEGER NOT NULL DEFAULT 0,
     set_by   INTEGER,
     set_at   REAL NOT NULL
 )
-table | event_albums | event_albums | 96 | CREATE TABLE event_albums (
+table | event_albums | event_albums | 97 | CREATE TABLE event_albums (
     key        TEXT PRIMARY KEY,
     kind       TEXT NOT NULL DEFAULT '',
     title      TEXT NOT NULL DEFAULT '',
@@ -691,8 +696,8 @@ table | event_albums | event_albums | 96 | CREATE TABLE event_albums (
     decided_by INTEGER,
     decided_at REAL NOT NULL
 )
-index | sqlite_autoindex_event_albums_1 | event_albums | 97 | None
-table | date_guesses | date_guesses | 98 | CREATE TABLE date_guesses (
+index | sqlite_autoindex_event_albums_1 | event_albums | 98 | None
+table | date_guesses | date_guesses | 99 | CREATE TABLE date_guesses (
     asset_id        INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     date_key        TEXT NOT NULL,
     captured_at     REAL NOT NULL,
@@ -708,14 +713,14 @@ table | date_guesses | date_guesses | 98 | CREATE TABLE date_guesses (
     decided_by      INTEGER,
     decided_at      REAL
 )
-index | idx_date_guesses_state | date_guesses | 99 | CREATE INDEX idx_date_guesses_state ON date_guesses(state, confidence)
-table | edit_sources | edit_sources | 100 | CREATE TABLE edit_sources (
+index | idx_date_guesses_state | date_guesses | 100 | CREATE INDEX idx_date_guesses_state ON date_guesses(state, confidence)
+table | edit_sources | edit_sources | 101 | CREATE TABLE edit_sources (
     asset_id   INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     source_id  INTEGER NOT NULL,
     made_by    INTEGER,
     made_at    REAL NOT NULL
 )
-index | idx_edit_sources_source | edit_sources | 102 | CREATE INDEX idx_edit_sources_source ON edit_sources(source_id)
+index | idx_edit_sources_source | edit_sources | 103 | CREATE INDEX idx_edit_sources_source ON edit_sources(source_id)
 trigger | edit_sources_follow_asset | assets | 0 | CREATE TRIGGER edit_sources_follow_asset AFTER DELETE ON assets
 BEGIN DELETE FROM edit_sources WHERE asset_id = OLD.id OR source_id = OLD.id; END
 trigger | revoke_asset_shares | assets | 0 | CREATE TRIGGER revoke_asset_shares AFTER DELETE ON assets
@@ -760,50 +765,50 @@ trigger | assets_layout_generation_update | assets | 0 | CREATE TRIGGER assets_l
 trigger | album_items_generation_insert | album_items | 0 | CREATE TRIGGER album_items_generation_insert AFTER INSERT ON album_items BEGIN UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'albums_generation'; END
 trigger | album_items_generation_delete | album_items | 0 | CREATE TRIGGER album_items_generation_delete AFTER DELETE ON album_items BEGIN UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'albums_generation'; END
 trigger | album_items_generation_update | album_items | 0 | CREATE TRIGGER album_items_generation_update AFTER UPDATE ON album_items WHEN OLD.album_id IS NOT NEW.album_id OR OLD.asset_id IS NOT NEW.asset_id OR OLD.added_at IS NOT NEW.added_at BEGIN UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'albums_generation'; END
-index | idx_assets_filter | assets | 105 | CREATE INDEX idx_assets_filter   ON assets(root, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
-index | idx_assets_gallery | assets | 106 | CREATE INDEX idx_assets_gallery  ON assets(root, COALESCE(captured_at, mtime) DESC, id DESC, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
-index | idx_assets_name | assets | 107 | CREATE INDEX idx_assets_name     ON assets(root, filename COLLATE NOCASE, id, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
-index | idx_assets_size | assets | 108 | CREATE INDEX idx_assets_size     ON assets(root, size, id, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
-index | idx_assets_date | assets | 110 | CREATE INDEX idx_assets_date     ON assets(root, date_key, trashed, nsfw, visibility, kind, live_clip, raw_twin, stacked)
-index | idx_assets_monthday | assets | 111 | CREATE INDEX idx_assets_monthday ON assets(substr(date_key, -6))
-index | idx_assets_kind | assets | 112 | CREATE INDEX idx_assets_kind     ON assets(root, kind)
-index | idx_assets_vis | assets | 113 | CREATE INDEX idx_assets_vis      ON assets(root, visibility)
-index | idx_assets_private | assets | 114 | CREATE INDEX idx_assets_private  ON assets(private_to) WHERE private_to IS NOT NULL
-index | idx_assets_phash | assets | 115 | CREATE INDEX idx_assets_phash    ON assets(phash)
-index | idx_assets_dupgroup | assets | 116 | CREATE INDEX idx_assets_dupgroup ON assets(dup_group) WHERE dup_group IS NOT NULL
-index | idx_assets_stack | assets | 117 | CREATE INDEX idx_assets_stack    ON assets(stack_key) WHERE stack_key IS NOT NULL
-index | idx_assets_folder | assets | 118 | CREATE INDEX idx_assets_folder   ON assets(root, folder)
-index | idx_assets_aiver | assets | 119 | CREATE INDEX idx_assets_aiver    ON assets(ai_version)
-index | idx_assets_live | assets | 120 | CREATE INDEX idx_assets_live     ON assets(root, is_live)
-index | idx_assets_audio | assets | 121 | CREATE INDEX idx_assets_audio    ON assets(root, id) WHERE kind='audio'
-index | idx_assets_unread | assets | 122 | CREATE INDEX idx_assets_unread   ON assets(root, trashed) WHERE thumb IS NOT NULL AND width IS NULL
-index | idx_assets_quality | assets | 123 | CREATE INDEX idx_assets_quality  ON assets(quality_version) WHERE kind='picture'
-index | idx_assets_stills | assets | 124 | CREATE INDEX idx_assets_stills   ON assets(root) WHERE is_live=1
-index | idx_assets_raws | assets | 125 | CREATE INDEX idx_assets_raws     ON assets(root) WHERE COALESCE(raw_path,'')<>''
-index | idx_assets_gps | assets | 126 | CREATE INDEX idx_assets_gps      ON assets(root, gps_lat, gps_lon, trashed, nsfw, visibility, kind, date_key, (thumb IS NOT NULL))
-index | idx_recycled_when | recycled | 127 | CREATE INDEX idx_recycled_when   ON recycled(restored_at, deleted_at DESC)
-index | idx_bitrot_status | bitrot_records | 128 | CREATE INDEX idx_bitrot_status   ON bitrot_records(status, checked_at DESC)
-index | idx_bitrot_asset | bitrot_records | 129 | CREATE INDEX idx_bitrot_asset    ON bitrot_records(asset_id, id)
-index | idx_album_items_asset | album_items | 130 | CREATE INDEX idx_album_items_asset ON album_items(asset_id)
-index | idx_visundo_asset | visibility_undo | 131 | CREATE INDEX idx_visundo_asset   ON visibility_undo(asset_id)
-index | idx_shares_target | shares | 132 | CREATE INDEX idx_shares_target   ON shares(scope, target_id)
-index | idx_assets_occasion | assets | 133 | CREATE INDEX idx_assets_occasion ON assets(occasion_id)
-index | idx_embeddings_model | embeddings | 134 | CREATE INDEX idx_embeddings_model ON embeddings(model)
-index | idx_embeddings_asset | embeddings | 135 | CREATE INDEX idx_embeddings_asset ON embeddings(asset_id)
-index | idx_faces_asset | faces | 136 | CREATE INDEX idx_faces_asset    ON faces(asset_id)
-index | idx_faces_person | faces | 137 | CREATE INDEX idx_faces_person   ON faces(person_id, asset_id)
-index | idx_faces_cluster | faces | 138 | CREATE INDEX idx_faces_cluster  ON faces(cluster_key)
-index | idx_faces_unnamed | faces | 139 | CREATE INDEX idx_faces_unnamed  ON faces(person_id, quality DESC)
-index | idx_faces_model | faces | 140 | CREATE INDEX idx_faces_model    ON faces(model)
-index | idx_fingerprints_digest | content_fingerprints | 141 | CREATE INDEX idx_fingerprints_digest ON content_fingerprints(digest, size)
+index | idx_assets_filter | assets | 106 | CREATE INDEX idx_assets_filter   ON assets(root, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
+index | idx_assets_gallery | assets | 107 | CREATE INDEX idx_assets_gallery  ON assets(root, COALESCE(captured_at, mtime) DESC, id DESC, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
+index | idx_assets_name | assets | 108 | CREATE INDEX idx_assets_name     ON assets(root, filename COLLATE NOCASE, id, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
+index | idx_assets_size | assets | 109 | CREATE INDEX idx_assets_size     ON assets(root, size, id, trashed, nsfw, visibility, kind, date_key, live_clip, raw_twin, stacked)
+index | idx_assets_date | assets | 111 | CREATE INDEX idx_assets_date     ON assets(root, date_key, trashed, nsfw, visibility, kind, live_clip, raw_twin, stacked)
+index | idx_assets_monthday | assets | 112 | CREATE INDEX idx_assets_monthday ON assets(substr(date_key, -6))
+index | idx_assets_kind | assets | 113 | CREATE INDEX idx_assets_kind     ON assets(root, kind)
+index | idx_assets_vis | assets | 114 | CREATE INDEX idx_assets_vis      ON assets(root, visibility)
+index | idx_assets_private | assets | 115 | CREATE INDEX idx_assets_private  ON assets(private_to) WHERE private_to IS NOT NULL
+index | idx_assets_phash | assets | 116 | CREATE INDEX idx_assets_phash    ON assets(phash)
+index | idx_assets_dupgroup | assets | 117 | CREATE INDEX idx_assets_dupgroup ON assets(dup_group) WHERE dup_group IS NOT NULL
+index | idx_assets_stack | assets | 118 | CREATE INDEX idx_assets_stack    ON assets(stack_key) WHERE stack_key IS NOT NULL
+index | idx_assets_folder | assets | 119 | CREATE INDEX idx_assets_folder   ON assets(root, folder)
+index | idx_assets_aiver | assets | 120 | CREATE INDEX idx_assets_aiver    ON assets(ai_version)
+index | idx_assets_live | assets | 121 | CREATE INDEX idx_assets_live     ON assets(root, is_live)
+index | idx_assets_audio | assets | 122 | CREATE INDEX idx_assets_audio    ON assets(root, id) WHERE kind='audio'
+index | idx_assets_unread | assets | 123 | CREATE INDEX idx_assets_unread   ON assets(root, trashed) WHERE thumb IS NOT NULL AND width IS NULL
+index | idx_assets_quality | assets | 124 | CREATE INDEX idx_assets_quality  ON assets(quality_version) WHERE kind='picture'
+index | idx_assets_stills | assets | 125 | CREATE INDEX idx_assets_stills   ON assets(root) WHERE is_live=1
+index | idx_assets_raws | assets | 126 | CREATE INDEX idx_assets_raws     ON assets(root) WHERE COALESCE(raw_path,'')<>''
+index | idx_assets_gps | assets | 127 | CREATE INDEX idx_assets_gps      ON assets(root, gps_lat, gps_lon, trashed, nsfw, visibility, kind, date_key, (thumb IS NOT NULL))
+index | idx_recycled_when | recycled | 128 | CREATE INDEX idx_recycled_when   ON recycled(restored_at, deleted_at DESC)
+index | idx_bitrot_status | bitrot_records | 129 | CREATE INDEX idx_bitrot_status   ON bitrot_records(status, checked_at DESC)
+index | idx_bitrot_asset | bitrot_records | 130 | CREATE INDEX idx_bitrot_asset    ON bitrot_records(asset_id, id)
+index | idx_album_items_asset | album_items | 131 | CREATE INDEX idx_album_items_asset ON album_items(asset_id)
+index | idx_visundo_asset | visibility_undo | 132 | CREATE INDEX idx_visundo_asset   ON visibility_undo(asset_id)
+index | idx_shares_target | shares | 133 | CREATE INDEX idx_shares_target   ON shares(scope, target_id)
+index | idx_assets_occasion | assets | 134 | CREATE INDEX idx_assets_occasion ON assets(occasion_id)
+index | idx_embeddings_model | embeddings | 135 | CREATE INDEX idx_embeddings_model ON embeddings(model)
+index | idx_embeddings_asset | embeddings | 136 | CREATE INDEX idx_embeddings_asset ON embeddings(asset_id)
+index | idx_faces_asset | faces | 137 | CREATE INDEX idx_faces_asset    ON faces(asset_id)
+index | idx_faces_person | faces | 138 | CREATE INDEX idx_faces_person   ON faces(person_id, asset_id)
+index | idx_faces_cluster | faces | 139 | CREATE INDEX idx_faces_cluster  ON faces(cluster_key)
+index | idx_faces_unnamed | faces | 140 | CREATE INDEX idx_faces_unnamed  ON faces(person_id, quality DESC)
+index | idx_faces_model | faces | 141 | CREATE INDEX idx_faces_model    ON faces(model)
+index | idx_fingerprints_digest | content_fingerprints | 142 | CREATE INDEX idx_fingerprints_digest ON content_fingerprints(digest, size)
 table | assets_fts | assets_fts | 0 | CREATE VIRTUAL TABLE assets_fts USING fts5(
     filename, folder, tags, caption, camera, ocr_text, city,
     content='assets', content_rowid='id', tokenize='unicode61'
 )
-table | assets_fts_data | assets_fts_data | 144 | CREATE TABLE 'assets_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
-table | assets_fts_idx | assets_fts_idx | 145 | CREATE TABLE 'assets_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
-table | assets_fts_docsize | assets_fts_docsize | 146 | CREATE TABLE 'assets_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
-table | assets_fts_config | assets_fts_config | 147 | CREATE TABLE 'assets_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
+table | assets_fts_data | assets_fts_data | 145 | CREATE TABLE 'assets_fts_data'(id INTEGER PRIMARY KEY, block BLOB)
+table | assets_fts_idx | assets_fts_idx | 146 | CREATE TABLE 'assets_fts_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID
+table | assets_fts_docsize | assets_fts_docsize | 147 | CREATE TABLE 'assets_fts_docsize'(id INTEGER PRIMARY KEY, sz BLOB)
+table | assets_fts_config | assets_fts_config | 148 | CREATE TABLE 'assets_fts_config'(k PRIMARY KEY, v) WITHOUT ROWID
 trigger | assets_ai | assets | 0 | CREATE TRIGGER assets_ai AFTER INSERT ON assets BEGIN
     INSERT INTO assets_fts(rowid, filename, folder, tags, caption, camera, ocr_text, city)
     VALUES (new.id, new.filename, new.folder, new.tags, new.caption, new.camera,
@@ -825,7 +830,7 @@ trigger | assets_au | assets | 0 | CREATE TRIGGER assets_au AFTER UPDATE OF
     VALUES (new.id, new.filename, new.folder, new.tags, new.caption, new.camera,
             new.ocr_text, new.city);
 END
-table | locations | locations | 143 | CREATE TABLE locations (
+table | locations | locations | 144 | CREATE TABLE locations (
     id          INTEGER PRIMARY KEY,
     asset_id    INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE ON UPDATE CASCADE,
     fingerprint TEXT,
@@ -835,9 +840,9 @@ table | locations | locations | 143 | CREATE TABLE locations (
     seen_at     REAL NOT NULL DEFAULT 0,
     UNIQUE (root, rel_path)
 )
-index | sqlite_autoindex_locations_1 | locations | 148 | None
-index | idx_locations_fingerprint | locations | 149 | CREATE INDEX idx_locations_fingerprint ON locations(fingerprint)
-index | idx_locations_asset | locations | 150 | CREATE INDEX idx_locations_asset ON locations(asset_id, place)
+index | sqlite_autoindex_locations_1 | locations | 149 | None
+index | idx_locations_fingerprint | locations | 150 | CREATE INDEX idx_locations_fingerprint ON locations(fingerprint)
+index | idx_locations_asset | locations | 151 | CREATE INDEX idx_locations_asset ON locations(asset_id, place)
 trigger | locations_follow_insert | assets | 0 | CREATE TRIGGER locations_follow_insert AFTER INSERT ON assets
 BEGIN
     DELETE FROM locations WHERE root = NEW.root AND rel_path = NEW.rel_path;
@@ -885,9 +890,9 @@ BEGIN
     UPDATE locations SET fingerprint = NULL
      WHERE asset_id = OLD.asset_id AND place = 'library';
 END
-table | copies | copies | 152 | CREATE TABLE copies ( fingerprint TEXT NOT NULL, destination TEXT NOT NULL, state       TEXT NOT NULL, verified_at REAL NOT NULL DEFAULT 0, size        INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (fingerprint, destination)) WITHOUT ROWID
-index | idx_copies_destination | copies | 153 | CREATE INDEX idx_copies_destination ON copies(destination, state)
-table | duplicate_reviews | duplicate_reviews | 154 | CREATE TABLE duplicate_reviews (
+table | copies | copies | 153 | CREATE TABLE copies ( fingerprint TEXT NOT NULL, destination TEXT NOT NULL, state       TEXT NOT NULL, verified_at REAL NOT NULL DEFAULT 0, size        INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (fingerprint, destination)) WITHOUT ROWID
+index | idx_copies_destination | copies | 154 | CREATE INDEX idx_copies_destination ON copies(destination, state)
+table | duplicate_reviews | duplicate_reviews | 155 | CREATE TABLE duplicate_reviews (
     asset_id   INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
     keeper_id  INTEGER REFERENCES assets(id) ON DELETE SET NULL,
     action     TEXT NOT NULL,
@@ -895,13 +900,13 @@ table | duplicate_reviews | duplicate_reviews | 154 | CREATE TABLE duplicate_rev
     decided_by INTEGER,
     decided_at REAL NOT NULL
 )
-index | idx_duplicate_reviews_batch | duplicate_reviews | 155 | CREATE INDEX idx_duplicate_reviews_batch ON duplicate_reviews(batch)
-table | duplicate_undo | duplicate_undo | 156 | CREATE TABLE duplicate_undo (
+index | idx_duplicate_reviews_batch | duplicate_reviews | 156 | CREATE INDEX idx_duplicate_reviews_batch ON duplicate_reviews(batch)
+table | duplicate_undo | duplicate_undo | 157 | CREATE TABLE duplicate_undo (
     batch    INTEGER NOT NULL,
     what     TEXT NOT NULL,
     asset_id INTEGER NOT NULL,
     ref      INTEGER,
     before   TEXT
 )
-index | idx_duplicate_undo_batch | duplicate_undo | 157 | CREATE INDEX idx_duplicate_undo_batch ON duplicate_undo(batch)
-table | sqlite_stat1 | sqlite_stat1 | 158 | CREATE TABLE sqlite_stat1(tbl,idx,stat)
+index | idx_duplicate_undo_batch | duplicate_undo | 158 | CREATE INDEX idx_duplicate_undo_batch ON duplicate_undo(batch)
+table | sqlite_stat1 | sqlite_stat1 | 159 | CREATE TABLE sqlite_stat1(tbl,idx,stat)
